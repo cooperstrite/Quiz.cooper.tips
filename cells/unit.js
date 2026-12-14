@@ -1,0 +1,52 @@
+import { enlarge } from './photos.js';
+import { stopSpeech, pronounce } from './widgets.js';
+import { vocabulary } from './vocabulary.js';
+
+const activity = document.getElementById('activity');
+const links = document.querySelectorAll('.unit-header nav a');
+let dispose;
+let routeNumber = 0;
+
+async function navigate() {
+  const turn = ++routeNumber;
+  dispose?.();
+  dispose = null;
+  stopSpeech();
+  const [page = 'explore', sub, detail] = (location.hash.slice(1) || 'explore').split('/');
+  const extra = page === 'challenge';
+  const current = extra ? sub || 'explore' : page;
+  links.forEach(link=>{
+    if (link.hash === '#' + page) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  activity.classList.toggle('extra', extra);
+  activity.innerHTML = extra ? `<aside class="extension panel">
+    <div><strong>🌶️ Optional challenge</strong>
+    <p>These 30 extra terms are not required. They stay out of regular practice and scores.</p></div>
+    <a class="text-link" href="#vocabulary">Back to regular study</a>
+    </aside>
+    <div class="extension-nav segment">
+      ${[['explore','3D explorer'],['vocabulary','Study 30'],['match','Matching'],['quiz','Challenge quiz']].map(([key,label]) =>
+        `<a href="#challenge/${key}" aria-current="${key===current?'page':'false'}">${label}</a>`).join('')}
+    </div>` : '';
+  const root = document.createElement('div');
+  activity.append(root);
+  window.scrollTo(0,0);
+  if (current === 'vocabulary') return vocabulary(root,extra?detail:sub,extra);
+  const module = await (extra && !['quiz','match'].includes(current) ? import('./challenge.js') :
+    current === 'experiments' ? import('./experiments.js') :
+    ['quiz','match'].includes(current) ? import('./practice.js') : import('./explorer.js'));
+  if (turn !== routeNumber) return;
+  dispose = module.open(root, { current, extra, type: sub, id: detail });
+}
+
+document.addEventListener('click',event=>{
+  const image = event.target.closest('.micrograph');
+  if (image) enlarge(image);
+  const say = event.target.closest('[data-say]');
+  if (say) pronounce(say);
+});
+window.addEventListener('hashchange',navigate);
+window.addEventListener('pagehide',stopSpeech);
+window.speechSynthesis?.getVoices();
+navigate();

@@ -1,0 +1,197 @@
+@import url("./model.css");
+@import url("./practice.css");
+@import url("./experiments.css");
+
+.unit {
+  width: min(1160px,92%);
+  margin: clamp(28px,5.5vh,62px) auto 50px;
+  --brand: #6441bd;
+  --soft: #f1ecff;
+  --tint: #9778dc;
+  --button: #6944c2;
+}
+[data-theme=dark] .unit { --brand: #c5acff; --soft: #382c56; }
+#activity.extra { --brand: #b93e23; --soft: #fff1e7; --button: #b43b23; --tint: #eb8464; }
+[data-theme=dark] #activity.extra { --brand: #ffb399; --soft: #4d302a; }
+.unit-header, .line, .vocab-heading, .extension, .unit-header nav, .segment, .segment button, .segment a, .square, .text-link {
+  display:flex; align-items:center; gap:12px;
+}
+.unit-header, .line, .extension { justify-content:space-between; }
+.unit-header { margin:0 0 28px; }
+.unit-header h1 { font-size:clamp(1.7rem,2.35vw,1.92rem); letter-spacing:-.052em; }
+.unit-header nav { font-weight:650; font-size:.94rem; gap:3px; }
+.unit-header nav a {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  padding:10px 12px; border-radius:12px; white-space:nowrap;
+}
+.unit-header nav a:hover, .unit-header nav a[aria-current] { color:var(--brand); background:var(--soft); }
+.unit-header nav a[href="#quiz"], .unit .primary {
+  color:white; background:var(--button); padding:12px 18px; border-radius:12px;
+}
+.unit-header nav a[href="#quiz"] { margin-left:8px; }
+.unit-header nav a[href="#quiz"]:hover, .unit .primary:enabled:hover { filter:brightness(.91); }
+.unit .primary:disabled { opacity:.52; }
+.unit .secondary { background:var(--soft); color:var(--brand); }
+.unit .secondary:hover { box-shadow:inset 0 0 0 1px var(--brand); }
+.unit h2 { font-size:clamp(1.5rem,2.2vw,1.9rem); }
+.unit h3 { font-size:1.48rem; }
+.unit .panel { padding:clamp(20px,2.45vw,32px); }
+.unit .small-label { font-size:.76rem; letter-spacing:.09em; text-transform:uppercase; font-weight:750; color:var(--brand); }
+.square {
+  justify-content:center; width:38px; height:38px; flex:none;
+  border-radius:11px; background:var(--wash); color:var(--ink);
+}
+.square:hover, .speak { background:var(--soft); color:var(--brand); }
+.speak:hover, .speaking { background:var(--button); color:white; }
+.speaking { box-shadow:0 0 0 4px var(--soft); }
+.segment { width:fit-content; padding:4px; gap:2px; border-radius:13px; background:var(--wash); }
+.segment button, .segment a {
+  flex:auto; justify-content:center; border-radius:10px; font-size:.93rem; font-weight:680;
+  padding:9px 15px; line-height:1.3; color:var(--muted);
+}
+.segment [aria-pressed=true], .segment [aria-current=page] {
+  background:var(--surface); box-shadow:0 1px 5px #14193218; color:var(--brand);
+}
+.text-link { color:var(--brand); gap:6px; font-weight:690; width:fit-content; }
+.text-link:hover { text-decoration:underline; }
+.extension { margin-bottom:18px; background:var(--soft); border-color:var(--tint); }
+.unit .extension { padding-block:20px; }
+.extension strong { font-size:1.25rem; color:var(--brand); }
+.extension p { color:var(--ink); margin-top:2px; }
+.extension-nav.segment { margin-bottom:18px; background:var(--soft); }
+#voice-notice { background:var(--soft); padding:12px; border-radius:12px; margin-bottom:16px; }
+.vocab-heading { margin-bottom:24px; }
+.vocab-heading h2 { margin-right:auto; }
+.unit input:not([type=checkbox],[type=radio],[type=range]), .unit select {
+  background:var(--surface); color:var(--ink); padding:11px 14px; border:1px solid var(--line); border-radius:12px;
+  min-width:0; font-size:1rem;
+}
+.dictionary { display:grid; grid-template-columns: .95fr 1.05fr; gap:32px; }
+.word-list { overflow-y:auto; scroll-padding:6px; max-height:clamp(434px,57vh,640px); position:relative; padding-right:10px; }
+.word-row {
+  display:flex; align-items:center; gap:8px;
+  font-weight:600; padding:4px 8px 4px 0; border-radius:10px;
+}
+.word-row:hover { background:var(--wash); }
+.word-row:has([aria-pressed=true]) { background:var(--soft); color:var(--brand); }
+.word-row [data-term] { text-align:left; display:flex; align-items:center; padding:8px; flex:1; gap:8px; }
+.word-row .index { color:var(--muted); width:30px; flex:none; text-align:center; font-weight:500; font-size:.88rem; }
+.word-row :focus-visible { outline-offset:-3px; }
+.diagram { display:grid; place-items:center; background:linear-gradient(125deg,var(--soft),var(--wash)); border-radius:16px; }
+.diagram img { height:100%; max-width:100%; display:block; filter:drop-shadow(0 6px 5px #20124116); }
+.definition .diagram { margin-bottom:20px; height:clamp(148px,21vh,224px); }
+.definition .diagram img { height:clamp(138px,20vh,210px); }
+.definition h3 { font-size:clamp(1.35rem,2.4vw,1.85rem); }
+.definition .line { margin:5px 0 14px; }
+.definition .meaning { font-weight:610; color:var(--ink); font-size:1.1rem; margin-bottom:10px; }
+.definition a { margin-top:18px; }
+.sources { margin-top:20px; font-size:.9rem; color:var(--muted); }
+.sources summary { cursor:pointer; }
+.sources a { display:inline-block; margin:10px 15px 0 0; color:var(--brand); text-decoration:underline; }
+
+@media (max-width:1240px) {
+  .unit-header { flex-direction:column; gap:18px; align-items:start; }
+  .unit-header nav { width:100%; flex-wrap:wrap; justify-content:space-between; }
+}
+@media (max-width:830px) {
+  .unit-header nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .unit-header nav a { padding:10px 2px; font-size:.86rem; border:1px solid var(--line); background:var(--surface); }
+  .unit-header nav a[href="#quiz"] { padding:10px 2px; margin:0; }
+  .unit-header nav a[href="#challenge"],.unit-header nav a[href="#experiments"] { white-space:normal; line-height:1.2; text-align:center; }
+  .vocab-heading { flex-wrap:wrap; }
+  .vocab-heading input { width:100%; }
+  .extension { flex-direction:column; align-items:start; }
+  .dictionary { gap:18px; }
+}
+@media (max-width:660px) {
+  .unit { margin-top:24px; }
+  .unit-header { margin-bottom:16px; gap:13px; }
+  .unit-header h1 { font-size:clamp(1.45rem,6vw,1.74rem); }
+  .unit-header nav a { font-size:clamp(.71rem,3.2vw,.84rem); border-radius:9px; }
+  .unit-header nav a .icon { display:none; }
+  .unit .panel { padding:16px; border-radius:17px; }
+  .segment a,.segment button { padding:9px 10px; font-size:.84rem; }
+  .dictionary { grid-template-columns:100%; }
+  .vocab-heading { margin-bottom:10px; gap:10px; }
+  .vocab-heading h2 { font-size:1.18rem; }
+  .word-list { max-height:24vh; padding:0; }
+  .word-row { font-size:.89rem; }
+  .word-row .index { width:20px; }
+  .definition .diagram { height:122px; margin-bottom:12px; }
+  .definition .diagram img { height:114px; }
+  .definition .meaning { font-size:1rem; }
+  .extension-nav.segment { width:100%; text-align:center; }
+  .unit .extension p, .unit .extension .text-link { font-size:.9rem; }
+}
+.micrograph, .specimen { display:block; position:relative; border-radius:14px; }
+.micrograph {
+  isolation:isolate; cursor:zoom-in; overflow:hidden;
+  background:#081f39; width:100%; height:100%; min-height:180px;
+}
+.micrograph::before,.specimen {
+  background-image:var(--picture);
+  background-position:var(--tile);
+  background-size:303% 202%;
+}
+.micrograph::before { content:""; position:absolute; inset:-18px; z-index:-1; filter:blur(14px) brightness(.66); }
+.specimen { aspect-ratio:1; margin:auto; }
+.micrograph .specimen { height:100%; max-width:100%; border-radius:0; }
+.photo-caption, .micrograph svg {
+  position:absolute; background:#0c142eaa; color:white; font-size:.69rem; font-weight:600;
+  padding:4px 8px; border-radius:7px;
+}
+.photo-caption { bottom:9px; left:9px; }
+.micrograph svg { right:9px; top:9px; width:30px; height:30px; padding:7px; }
+.enlarged { width:min(630px,94vw); padding:22px; text-align:center; }
+.enlarged p { color:var(--ink); font-weight:700; padding-inline:26px; }
+.enlarged .specimen { width:min(100%,65dvh); margin:15px auto; }
+.enlarged small { color:var(--muted); }
+.definition .micrograph { height:clamp(208px,30vh,315px); margin-bottom:18px; }
+.feature .diagram:has(.micrograph) { display:block; position:relative; min-height:200px; }
+.feature .micrograph { position:absolute; inset:0; }
+@media (max-width:660px) {
+  .definition .micrograph { height:min(64vw,240px); }
+  .feature .diagram:has(.micrograph) { min-height:90px; height:92px; }
+  .feature .micrograph { min-height:0; }
+  .feature .micrograph .photo-caption,.feature .micrograph svg { display:none; }
+}
+@media (min-width:561px) and (max-width:800px){
+  .feature .diagram:has(.micrograph) { min-height:132px; aspect-ratio:1; max-width:100%; }
+  .feature .micrograph { min-height:0; }
+}
+.list-note { font-size:.92rem; margin:-8px 0 20px; }
+@media(max-width:660px) { .list-note { margin:6px 0 12px; font-size:.84rem; } }
+
+.challenge-tabs.segment { width:100%; margin-bottom:16px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); }
+.challenge-tabs [aria-pressed=true] { color:white; background:var(--button); }
+.extra .feature .example,.scale-note { font-size:.92rem; }
+.extra .feature .description { color:var(--ink); font-weight:570; }
+.extra .feature .text-link { font-size:.89rem; margin-top:auto; }
+.sample-label { position:absolute; left:14px; top:17px; border-radius:11px; background:#742e24; color:white; padding:8px 12px; font-size:.84rem; }
+.scale-note { margin-top:14px; }
+.motion-guide h3 { font-size:1.12rem; }
+@media(max-width:840px) {
+  .challenge-tabs.segment { display:grid; grid-template-columns:repeat(3,1fr); }
+  .challenge-tabs button { padding:10px 4px; font-size:clamp(.68rem,2vw,.88rem); }
+  .extra .feature article .text-link { grid-column:1/-1; }
+}
+@media(max-width:560px) {
+  .extension-nav.segment { display:grid; grid-template-columns:1fr 1fr; }
+  .challenge-tabs.segment { grid-template-columns:repeat(2,1fr); }
+  .challenge-tabs button { font-size:.83rem; }
+  .sample-label { font-size:.74rem; padding:6px 9px; }
+}
+
+@media (min-width:1241px) {
+  .unit-header nav a { padding-inline:10px; }
+}
+@media (min-width:801px) and (max-height:850px) {
+  .unit { margin-top:22px; }
+  .unit-header { margin-bottom:16px; gap:8px; }
+  .explorer-controls.line { margin-bottom:12px; }
+  .unit .feature { padding:19px; }
+  .feature, .feature article { gap:10px; }
+  .feature .diagram:has(.micrograph) { min-height:150px; }
+  .feature .micrograph { min-height:0; }
+  .unit .stage { min-height:450px; }
+}

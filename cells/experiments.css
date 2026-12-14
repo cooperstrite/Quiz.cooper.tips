@@ -1,0 +1,36 @@
+.lab-switch.segment { margin-bottom:18px; border:1px solid var(--line); }
+.experiment h2 { margin:6px 0 10px; }
+.lab-workspace,.lab-notes { display:grid; gap:24px; }
+.lab-workspace { grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); margin-top:24px; }
+.lab .lab-model { border-radius:17px; min-height:400px; }
+.lab-controls { display:flex; flex-direction:column; gap:15px; }
+.lab-controls fieldset { display:grid; padding:0; margin:0; border:none; gap:8px; min-width:0; }
+.lab-controls h3 { font-size:1.1rem; margin:8px 0 4px; }
+.slider span { display:flex; justify-content:space-between; gap:10px; font-weight:620; }
+.slider { margin-top:10px; }
+.slider output { color:var(--brand); }
+.slider input { margin:6px 0 0; display:block; width:100%; accent-color:var(--button); }
+.prediction { text-align:left; padding:10px 13px; border:1px solid var(--line); border-radius:12px; font-weight:580; }
+.prediction[aria-pressed=true] { background:var(--soft); color:var(--brand); border-color:var(--brand); }
+.lab-controls .line { margin-top:auto; }
+.lab-controls .run { flex:1; }
+.observation { background:var(--soft); border-radius:13px; padding:16px; margin-top:18px; }
+.lab-notes { grid-template-columns:minmax(180px,25%) 1fr; margin-top:20px; }
+.lab-notes .micrograph { height:208px; margin-bottom:12px; }
+.lab-notes h2 { margin-bottom:7px; }
+.history { margin-top:18px; max-height:250px; overflow:auto; font-size:.94rem; }
+.history table { border-collapse:collapse; text-align:left; width:100%; }
+.history :is(th,td) { padding:10px; border-bottom:1px solid var(--line); }
+.history th { color:var(--brand); background:var(--soft); }
+@media(max-width:875px){
+  .lab-workspace { grid-template-columns:100%; }
+  .lab .lab-model { min-height:clamp(340px,70vw,450px); }
+  .lab-notes { grid-template-columns:100%; }
+  .lab-notes .micrograph { height:180px; }
+  .lab .lab-controls fieldset { grid-template-columns:100%; }
+  .history :is(th,td) { font-size:.81rem; padding:7px; }
+}
+
+.unit .optional-lab { padding:15px 20px; margin-bottom:16px; background:var(--soft); border-color:var(--tint); font-size:.94rem; }
+.optional-lab strong { margin-right:.5em; color:var(--brand); }
+@media(max-width:730px) { .optional-lab strong { display:block; margin-bottom:4px; } }

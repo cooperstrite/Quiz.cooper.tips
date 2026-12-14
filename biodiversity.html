@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Biodiversity Practice Quiz | Quiz.cooper.tips</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="quiz.css" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <script src="theme.js"></script>
+    <script type="module" src="script.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./"><img src="assets/quiz.png" width="44" height="44" alt="" />Quiz.cooper.tips</a>
+      <div class="tools">
+        <a class="tool" href="./">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          All subjects
+        </a>
+        <button class="tool theme" id="theme-toggle" aria-label="Dark mode" aria-pressed="false">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path class="moon" d="M21 14A9.4 9.4 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>
+            <g class="sun"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/></g>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="quiz">
+      <section class="setup panel" id="setup">
+        <div class="intro">
+          <img src="assets/biodiversity-icon.webp" alt="" width="76" height="114" />
+          <div>
+            <p class="grade">Grades 7–8</p>
+            <h1>Biodiversity<br/>Practice Quiz</h1>
+          </div>
+        </div>
+        <p>Test your knowledge of species, ecosystems, and conservation. You’ll get an explanation after each question.</p>
+        <div class="start-controls">
+          <label for="question-count">Number of questions</label>
+          <select id="question-count">
+            <option>10</option>
+            <option>15</option>
+            <option>20</option>
+            <option>25</option>
+            <option>30</option>
+            <option>50</option>
+            <option>100</option>
+          </select>
+        </div>
+        <p id="repeat-note" hidden>Longer quizzes repeat some questions from the practice set.</p>
+        <div class="actions">
+          <button id="start-btn" class="btn btn--primary">Start quiz
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </button>
+          <button class="btn btn--ghost" data-open-glossary aria-haspopup="dialog">Words to know</button>
+        </div>
+      </section>
+
+      <section class="quiz__status panel hidden" id="status-bar">
+        <div class="status__progress">
+          <span id="question-counter"></span>
+          <div class="progress"><div id="progress-bar"></div></div>
+        </div>
+        <span class="score">Score <strong id="score-display">0</strong></span>
+        <button class="tool" id="open-glossary" data-open-glossary aria-haspopup="dialog">Words to know</button>
+      </section>
+
+      <section class="panel card hidden" id="question-card">
+        <h2 id="question-text" tabindex="-1"></h2>
+        <div id="question-content"></div>
+        <button id="next-btn" class="btn btn--primary btn--wide" disabled>Check answer</button>
+      </section>
+
+      <section class="panel card hidden" id="feedback-card">
+        <h2 id="feedback-title" tabindex="-1" aria-describedby="feedback-message"></h2>
+        <p id="feedback-message"></p>
+        <button id="continue-btn" class="btn btn--primary btn--wide">Next question</button>
+      </section>
+
+      <section class="panel card hidden" id="results-card">
+        <h2 id="results-heading" tabindex="-1" aria-describedby="results-summary">Your biodiversity score</h2>
+        <p id="results-summary"></p>
+        <p id="results-time"></p>
+        <ul id="results-facts"></ul>
+        <div class="actions">
+          <button id="retake-btn" class="btn btn--primary">Try again</button>
+          <a class="btn btn--ghost" href="https://wwf.panda.org/discover/knowledge_hub/endangered_species/"
+            target="_blank" rel="noopener noreferrer">Explore more</a>
+        </div>
+      </section>
+    </main>
+
+    <dialog class="panel" id="glossary-panel" aria-labelledby="glossary-title">
+      <form method="dialog"><button class="close" aria-label="Close glossary">×</button></form>
+      <h2 id="glossary-title">Words to know</h2>
+      <div class="glossary-body">
+        <div>
+          <input id="glossary-search" type="search" aria-label="Search words" placeholder="Search words" autocomplete="off" />
+          <div id="glossary-list"></div>
+        </div>
+        <div id="glossary-details" aria-live="polite"></div>
+      </div>
+    </dialog>
+  </body>
+</html>

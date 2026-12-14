@@ -3,170 +3,131 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Biodiversity Practice Quiz</title>
+    <title>Quiz.cooper.tips</title>
+    <meta name="description" content="Practice middle school science at Quiz.cooper.tips. Choose a subject, take a quiz, or try a quick challenge." />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" href="assets/quiz.png" type="image/png" sizes="512x512" />
+    <link rel="apple-touch-icon" href="assets/quiz.png" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="stylesheet" href="home.css" />
+    <script src="theme.js"></script>
+    <script type="module" src="home.js"></script>
   </head>
   <body>
-    <header class="hero">
-      <div class="hero__content">
-        <h1>Biodiversity Practice Quiz</h1>
-        <p>
-          Ready to test your knowledge about the living world? Work through each
-          question, learn new facts, and see how you can help protect Earth’s
-          amazing variety of life!
-        </p>
-        <div class="start-controls">
-          <label class="start-controls__label" for="question-count">
-            Number of Questions
-          </label>
-          <select id="question-count" class="start-controls__select">
-            <option value="10">10</option>
-            <option value="15">15</option>
-            <option value="20">20</option>
-            <option value="25">25</option>
-            <option value="30">30</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
-          </select>
-          <button
-            id="theme-toggle"
-            class="btn btn--ghost start-controls__theme"
-            type="button"
-            aria-label="Toggle light or dark mode"
-          >
-            Switch Theme
-          </button>
-        </div>
-        <button id="start-btn" class="btn btn--primary">Start the Quiz</button>
-        <button
-          class="btn btn--ghost hero__glossary-btn"
-          type="button"
-          data-open-glossary
-        >
-          Words to Know
+    <header class="site-header">
+      <a class="brand" href="./"><img src="assets/quiz.png" width="44" height="44" alt="" />Quiz.cooper.tips</a>
+      <div class="tools">
+        <button class="tool" id="progress-button" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20v-7m7 7V4m7 16V9" stroke-width="3"/></svg>
+          My progress
+        </button>
+        <button class="tool theme" id="theme-toggle" aria-label="Dark mode" aria-pressed="false">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path class="moon" d="M21 14A9.4 9.4 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>
+            <g class="sun"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/></g>
+          </svg>
         </button>
       </div>
-      <div class="hero__badge" aria-hidden="true">Grade 7</div>
     </header>
 
-    <main class="quiz" aria-live="polite">
-      <section class="quiz__status hidden" id="status-bar">
-        <div class="status__progress">
-          <span id="question-counter" class="status__label"></span>
-          <div class="progress">
-            <div id="progress-bar" class="progress__fill" style="width: 0%"></div>
-          </div>
-        </div>
-        <div class="status__score">
-          <span class="status__label">Score:</span>
-          <span id="score-display" class="status__value">0</span>
-        </div>
-        <div class="status__tools">
-          <button
-            id="open-glossary"
-            class="btn btn--ghost"
-            type="button"
-            data-open-glossary
-          >
-            Words to Know
-          </button>
-        </div>
-      </section>
-
-      <section class="card hidden" id="question-card">
-        <h2 id="question-text"></h2>
-        <div id="question-content" class="question-content"></div>
-        <button id="next-btn" class="btn btn--primary btn--wide" disabled>
-          Next Question
-        </button>
-      </section>
-
-      <section class="card hidden" id="feedback-card">
-        <div id="feedback-icon" class="feedback__icon" aria-hidden="true">🌱</div>
-        <h2 id="feedback-title"></h2>
-        <p id="feedback-message" class="speech-bubble"></p>
-        <button id="continue-btn" class="btn btn--primary btn--wide">
-          Keep Exploring
-        </button>
-      </section>
-
-      <section class="card hidden" id="results-card">
-        <h2>Your Biodiversity Score</h2>
-        <p id="results-summary"></p>
-        <p id="results-time" class="results__time"></p>
-        <ul id="results-facts" class="facts-list" role="list"></ul>
-        <div class="results__actions">
-          <button id="retake-btn" class="btn btn--secondary">Try Again</button>
-          <a
-            class="btn btn--link"
-            href="https://wwf.panda.org/discover/knowledge_hub/endangered_species/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Explore More
-          </a>
-        </div>
-      </section>
-
-      <aside
-        class="glossary hidden"
-        id="glossary-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="glossary-title"
-        tabindex="-1"
-      >
-        <div class="glossary__content">
-          <button
-            id="close-glossary"
-            class="glossary__close"
-            type="button"
-            aria-label="Close words to know panel"
-          >
-            &times;
-          </button>
-          <h2 id="glossary-title">Words to Know</h2>
-          <p class="glossary__intro">
-            Understanding these science words will help you solve the quiz with
-            confidence.
-          </p>
-          <h3 class="glossary__subtitle">Key Words</h3>
-          <div class="glossary__body">
-            <div class="glossary__list-panel">
-              <label class="sr-only" for="glossary-search">Search words</label>
-              <input
-                id="glossary-search"
-                class="glossary__search"
-                type="search"
-                placeholder="Search words"
-                autocomplete="off"
-              />
-              <div
-                id="glossary-list"
-                class="glossary__list"
-                role="list"
-                aria-label="Glossary term buttons"
-              ></div>
+    <main class="home">
+      <h1>What would you like to <em>study?</em></h1>
+      <div class="subjects">
+        <a class="subject panel bio" href="biodiversity.html" aria-labelledby="bio-title bio-action">
+          <div class="banner" aria-hidden="true">
+            <div class="contours"></div>
+            <div class="deck">
+              <img class="front" src="assets/biodiversity-icon.webp" width="400" height="600" alt="" />
             </div>
-            <div
-              id="glossary-details"
-              class="glossary__details"
-              aria-live="polite"
-            ></div>
           </div>
-        </div>
-      </aside>
-      <div class="glossary-backdrop hidden" id="glossary-backdrop"></div>
+          <div class="subject-body">
+            <h2 id="bio-title">Biodiversity</h2>
+            <p>Explore species, ecosystems, and conservation.</p>
+            <span class="btn btn--primary" id="bio-action">Start quiz
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </span>
+          </div>
+        </a>
+
+        <a class="subject panel cells" href="cells.html" aria-labelledby="cells-title cells-action">
+          <div class="banner" aria-hidden="true">
+            <div class="deck">
+              <div class="front cell-slide"><span>CELLS</span><img id="cell-thumbnail" alt="" /></div>
+            </div>
+          </div>
+          <div class="subject-body">
+            <h2 id="cells-title">Cells</h2>
+            <p>Explore cell structure and function in 3D.</p>
+            <span class="btn btn--primary" id="cells-action">Explore cells
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </span>
+          </div>
+        </a>
+
+        <section class="subject panel chem" aria-labelledby="chem-title">
+          <div class="banner" aria-hidden="true">
+            <div class="orbits"><span></span><span></span><span></span></div>
+            <div class="deck">
+              <div class="front element">
+                <div>6 <span>12.011</span></div>
+                <strong>C</strong>
+                Carbon
+              </div>
+            </div>
+          </div>
+          <div class="subject-body">
+            <h2 id="chem-title">Chemistry</h2>
+            <p>Discover atoms, elements, and reactions.</p>
+            <span class="btn coming">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              Coming soon
+            </span>
+          </div>
+        </section>
+      </div>
+
+      <button class="challenge panel" id="challenge-button" aria-haspopup="dialog">
+        <span class="bolt">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m14 2-11 12h7l-1 8 12-13h-8z"/></svg>
+        </span>
+        <span class="challenge-copy">
+          <strong>Quick challenge</strong>
+          <span>Try one random biodiversity question.</span>
+        </span>
+        <span class="challenge-action">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c5 0 8-12 13-12h3m-3-3 3 3-3 3"/></svg>
+          <span>Try it</span>
+        </span>
+      </button>
     </main>
 
-    <footer class="footer">
-      <p>
-        Curious to keep learning? Head outside, observe nature, and share what
-        you discover with friends and family.
-      </p>
-    </footer>
+    <dialog id="challenge-dialog" class="panel" aria-labelledby="prompt">
+      <form method="dialog"><button class="close" aria-label="Close challenge">×</button></form>
+      <p class="eyebrow">Quick challenge</p>
+      <h2 id="prompt" tabindex="-1"></h2>
+      <div id="choices"></div>
+      <p id="explanation" role="status"></p>
+      <button class="btn btn--primary" id="another" hidden>Another question</button>
+    </dialog>
 
-    <script src="script.js"></script>
+    <dialog id="progress-dialog" class="panel" aria-labelledby="progress-heading">
+      <form method="dialog"><button class="close" aria-label="Close progress">×</button></form>
+      <h2 id="progress-heading">My progress</h2>
+      <p id="summary"></p>
+      <h3>Biodiversity</h3>
+      <dl>
+        <div><dt>Quizzes completed</dt><dd id="completed"></dd></div>
+        <div><dt>Best quiz score</dt><dd id="best"></dd></div>
+        <div><dt>Last quiz score</dt><dd id="last"></dd></div>
+        <div><dt>Quick challenges correct</dt><dd id="quick"></dd></div>
+      </dl>
+      <h3>Cells</h3>
+      <dl>
+        <div><dt>Quizzes completed</dt><dd id="cells-completed"></dd></div>
+        <div><dt>Best quiz score</dt><dd id="cells-best"></dd></div>
+        <div><dt>Last quiz score</dt><dd id="cells-last"></dd></div>
+      </dl>
+      <p id="storage-note">Saved in this browser</p>
+    </dialog>
   </body>
 </html>
