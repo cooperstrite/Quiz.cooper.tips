@@ -189,8 +189,13 @@ h1 em {
   font-weight: 700;
   white-space: nowrap;
 }
-.eyebrow { font-size: .8rem; color: var(--accent); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+.eyebrow { padding-right: 32px; font-size: .8rem; color: var(--accent); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+#challenge-dialog { scroll-padding-block: 22px; }
+@media (max-width: 390px) {
+  #challenge-dialog .eyebrow span:first-child { display: none; }
+}
 #prompt { margin: 14px 0 22px; font-size: 1.45rem; }
+#challenge-clue:not(:empty) { margin: -10px 0 20px; font-size: 1.05rem; }
 #choices { display: grid; gap: 9px; }
 #choices button {
   border: 1px solid var(--line);
@@ -203,13 +208,15 @@ h1 em {
 #choices .correct { border-color: var(--green); color: var(--green); background: var(--green-tint); }
 #choices .incorrect { border-color: var(--red); color: var(--red); background: var(--red-tint); }
 #explanation:not(:empty) { margin-top: 18px; }
-#another { margin-top: 20px; width: 100%; }
+#challenge-done { margin-top: 20px; width: 100%; background: var(--accent); color: var(--surface); }
+#challenge-done:hover { filter: brightness(.93); }
 #progress-dialog h3 { margin: 28px 0 8px; }
 #summary { margin-top: 10px; }
 dl, dd { margin: 0; }
 dl div { padding: 12px 0; display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }
 dt { color: var(--muted); }
 dd { font-weight: 700; }
+#quick { white-space: nowrap; }
 #storage-note { margin-top: 22px; font-size: .88rem; }
 
 @media (max-width: 900px), (max-height: 785px) {

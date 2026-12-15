@@ -1,25 +1,45 @@
 import { multipleChoiceTemplates, shuffleArray } from './biodiversity.js';
-import { getProgress, recordChallenge, storageAvailable } from './progress.js';
-
+import { getProgress, recordChallenge, storageAvailable } from './progress.js?v=2';
+import { keyTerms, terms } from './cells/terms.js';
 import { diagram } from './cells/art.js';
 
 document.getElementById('cell-thumbnail').src = diagram('animal');
 
 const challenge = document.getElementById('challenge-dialog');
+const subjectLabel = document.getElementById('challenge-subject');
 const prompt = document.getElementById('prompt');
 const choices = document.getElementById('choices');
 const explanation = document.getElementById('explanation');
-const another = document.getElementById('another');
-let remaining = [];
+const done = document.getElementById('challenge-done');
+
+function cellQuestion(id) {
+  const term = terms[id];
+  const others = shuffleArray(keyTerms.filter(key => key !== id)).slice(0, 3);
+  return {
+    prompt: 'Which term fits this definition?',
+    clue: term.clue,
+    choices: [term.name, ...others.map(key => terms[key].name)],
+    answer: term.name,
+    explanation: term.detail,
+  };
+}
+
+// Pick the subject first so a larger question bank doesn't get more turns.
+const subjects = [
+  { name: 'Biodiversity', questions: multipleChoiceTemplates, prepare: question => question },
+  { name: 'Cells', questions: keyTerms, prepare: cellQuestion },
+];
 
 function drawQuestion() {
-  if (!remaining.length) remaining = [...multipleChoiceTemplates];
-  const index = Math.floor(Math.random() * remaining.length);
-  const [question] = remaining.splice(index, 1);
+  const subject = subjects[Math.floor(Math.random() * subjects.length)];
+  if (!subject.remaining?.length) subject.remaining = shuffleArray(subject.questions);
+  const question = subject.prepare(subject.remaining.pop());
+  subjectLabel.textContent = subject.name;
   prompt.textContent = question.prompt;
+  document.getElementById('challenge-clue').textContent = question.clue || '';
   choices.replaceChildren();
   explanation.textContent = '';
-  another.hidden = true;
+  done.hidden = true;
 
   for (const choice of shuffleArray(question.choices)) {
     const button = document.createElement('button');
@@ -34,18 +54,18 @@ function drawQuestion() {
       const feedback = correct ? 'Correct! ' : 'The answer is “' + question.answer + '.” ';
       explanation.textContent = feedback + question.explanation;
       recordChallenge(correct);
-      another.hidden = false;
-      another.focus();
+      done.hidden = false;
+      done.focus();
     });
     choices.appendChild(button);
   }
-  if (!challenge.open) challenge.showModal();
+  challenge.showModal();
   prompt.focus();
   challenge.scrollTop = 0;
 }
 
 document.getElementById('challenge-button').addEventListener('click', drawQuestion);
-another.addEventListener('click', drawQuestion);
+done.addEventListener('click', () => challenge.close());
 
 document.getElementById('progress-button').addEventListener('click', () => {
   const stats = getProgress();
@@ -55,9 +75,9 @@ document.getElementById('progress-button').addEventListener('click', () => {
   document.getElementById('cells-completed').textContent = cells?.completed || 0;
   document.getElementById('cells-best').textContent = cells?.completed ? cells.best + '%' : '—';
   document.getElementById('cells-last').textContent = cells?.completed ? cells.last + '%' : '—';
-  document.getElementById('summary').textContent = stats.completed || cells?.completed
+  document.getElementById('summary').textContent = stats.completed || cells?.completed || stats.attempts
     ? 'Your results from completed quizzes and quick challenges.'
-    : 'Finish a quiz to see your first score here.';
+    : 'Finish a quiz or try a quick challenge to see your first score here.';
   document.getElementById('completed').textContent = stats.completed;
   document.getElementById('best').textContent = stats.completed ? stats.best + '%' : '—';
   document.getElementById('last').textContent = stats.completed ? stats.last + '%' : '—';
