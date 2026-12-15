@@ -1,12 +1,12 @@
 # Quiz.cooper.tips
 
-Science practice for grades 7–8. The home page links to Biodiversity and Cells. Chemistry is marked **Coming soon**.
+Science practice for grades 7–8. The home page links to Biodiversity, Cells and Chemistry.
 
 Run `python3 -m http.server 8052 --bind 127.0.0.1` in the project directory and open [the local preview](http://127.0.0.1:8052/). Use HTTP so the browser can load the JavaScript modules. This static site has no build step. Run `node --test tests/*.mjs` with a recent Node.js release to check the study materials, media, experiment rules and question pools.
 
 ## Study activities
 
-- The [homepage Quick challenge](index.html#challenge-button) picks either [Biodiversity](biodiversity.html) or [Cells](cells.html) with equal probability and asks one question. Cells uses the 25 key terms. **My progress** shows quick challenge results separately from quiz scores.
+- The [homepage Quick challenge](index.html#challenge-button) chooses between [Biodiversity](biodiversity.html), [Cells](cells.html) and [Chemistry](chemistry.html) with equal probability and asks one question. Cells uses the 25 key terms. Chemistry draws from Lists 1 and 2, keeping all choices in the same list. **My progress** shows quick challenge results separately from quiz scores.
 - [Cells](cells.html) offers 3D exploration, labeled diagrams, virtual experiments, vocabulary, matching and a configurable quiz. The optional **Dive in depth** button opens a cutaway in the same 3D scene. Select a numbered part, move the slider to open or close the section, and choose **Back to cell** to restore the view. The class review covers 20 definitions, 16 structure labels and four picture questions. The pasted practice sheet omitted its pictures. Its letters and numbers refer to the new models here.
 - In Explorer, [Compare cells](cells.html#explore/compare) highlights the same structure in both models where present. In **Build a cell**, choose the part that matches each clue and drag it onto the model, tap it or use the keyboard. The [animal](cells.html#explore/animal/build) and [plant](cells.html#explore/plant/build) builds keep their places while switching Explorer views. Only the first attempt on a step counts toward mastery.
 - **View my progress** shows term progress in this browser. Two correct answers in a row for a term mark it as mastered. A miss resets that term’s streak. Matching counts each definition independently. The **Personalized review** inside this panel prioritizes missed terms, then terms that need one more correct answer. Review updates mastery without changing quiz scores. The optional challenge has independent progress and review.
@@ -18,12 +18,11 @@ Run `python3 -m http.server 8052 --bind 127.0.0.1` in the project directory and 
 - [The optional challenge](cells.html#challenge) has its own six 3D views, 30 terms, matching and quiz. Regular study includes the 25 key words and 23 additional regular terms. The optional terms stay in their own collection.
 - The quiz settings and scores for each activity stay separate in browser storage. The theme applies across subjects. Experiment notes are kept while the experiments page is open.
 
-## Chemistry (paused)
+## Chemistry
 
-The draft stays in `chemistry/`. The homepage excludes Chemistry from Quick challenge and My progress while the unit is paused.
-- The periodic table covers 118 elements. Find an element by name, symbol or number, or highlight a family or study list. Select a tile to see a neutral atom, definition, example and element data. The speaker plays each name in the same voice as Cells on the table, flashcards and quiz feedback. On phones, choose **Tiles** or **Full table**.
-- Flashcards follow the teacher’s order for Lists 1 and 2, each with 20 elements. List 3 contains all 118 in atomic number order. Students can shuffle a deck or repeat cards they marked **Study again**.
-- The practice quiz defaults to one question per element. Choose a shorter round, multiple choice or typing, and any combination of five formats. Table questions use the table in either answer mode. Spelling feedback accepts small mistakes in names and common US and UK variants. Chemical symbols require correct capitalization.
+- The [periodic table](chemistry.html#table) covers 118 elements. Find an element by name, symbol or number, or highlight a family or study list. Select a tile to see a neutral atom, definition, example and element data. The speaker plays each name in the same voice as Cells on the table, flashcards and quiz feedback. On phones, choose **Tiles** or **Full table**.
+- [Flashcards](chemistry.html#cards) follow the teacher’s order for Lists 1 and 2, each with 20 elements. List 3 contains all 118 in atomic number order. Students can shuffle a deck or repeat cards they marked **Study again**.
+- The [practice quiz](chemistry.html#quiz) defaults to one question per element. Choose **Multiple choice**, **Write it** or **Mix both**. Mixed rounds alternate between choosing and typing. Table questions always use the periodic table. Typed element names use the same spelling checker as Cells. Small mistakes earn full credit and show the correct spelling. US and UK spellings are accepted. Other element names, incorrect symbols and wrong atomic numbers earn no credit.
 - The browser saves the current round, completed scores and mastery by list. Each checked answer counts toward two consecutive successes for mastery. Review and retry rounds update mastery without replacing the original score. No answers are sent to a server.
 - The unit uses local data in `chemistry/elements.js`. Atomic numbers, element families and shell populations follow [PubChem](https://pubchem.ncbi.nlm.nih.gov/periodic-table/), with [NIST’s lawrencium configuration](https://physics.nist.gov/cgi-bin/Elements/elInfo.pl?element=103). Atomic weights use the [CIAAW abridged table](https://www.ciaaw.org/abridged-atomic-weights.htm). A dash indicates there is no standard atomic weight. Electron paths are schematic and the heaviest elements have predicted properties. Each profile links to the [Royal Society of Chemistry](https://periodic-table.rsc.org/) for further study.
 

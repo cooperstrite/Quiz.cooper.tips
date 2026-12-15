@@ -9,9 +9,9 @@
     <link rel="icon" href="assets/quiz.png" type="image/png" sizes="512x512" />
     <link rel="apple-touch-icon" href="assets/quiz.png" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="home.css?v=5" />
+    <link rel="stylesheet" href="home.css?v=6" />
     <script src="theme.js"></script>
-    <script type="module" src="home.js?v=5"></script>
+    <script type="module" src="home.js?v=6"></script>
   </head>
   <body>
     <header class="site-header">
@@ -64,7 +64,7 @@
           </div>
         </a>
 
-        <section class="subject panel chem" aria-labelledby="chem-title">
+        <a class="subject panel chem" href="chemistry.html" aria-labelledby="chem-title chem-action">
           <div class="banner" aria-hidden="true">
             <div class="orbits"><span></span><span></span><span></span></div>
             <div class="deck">
@@ -77,13 +77,12 @@
           </div>
           <div class="subject-body">
             <h2 id="chem-title">Chemistry</h2>
-            <p>Discover atoms, elements, and reactions.</p>
-            <span class="btn coming">
-              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              Coming soon
+            <p>Explore the periodic table and learn all 118 elements.</p>
+            <span class="btn btn--primary" id="chem-action">Explore chemistry
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </span>
           </div>
-        </section>
+        </a>
       </div>
 
       <button class="challenge panel" id="challenge-button" aria-haspopup="dialog">
@@ -126,6 +125,12 @@
         <div><dt>Quizzes completed</dt><dd id="cells-completed"></dd></div>
         <div><dt>Best quiz score</dt><dd id="cells-best"></dd></div>
         <div><dt>Last quiz score</dt><dd id="cells-last"></dd></div>
+      </dl>
+      <h3>Chemistry</h3>
+      <dl>
+        <div><dt>Quizzes completed</dt><dd id="chemistry-completed"></dd></div>
+        <div><dt>Best quiz score</dt><dd id="chemistry-best"></dd></div>
+        <div><dt>Last quiz score</dt><dd id="chemistry-last"></dd></div>
       </dl>
       <h3>Quick challenges</h3>
       <dl>

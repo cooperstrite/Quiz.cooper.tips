@@ -1,3 +1,4 @@
+import { spellingChecker } from '../spelling.js';
 // The short clue is also used on the definition side of a matching round.
 export const terms = {};
 function add(id, name, group, clue, detail, aliases = []) {
@@ -86,49 +87,7 @@ export const shuffled = list => {
   return copy;
 };
 
-const clean = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
-const names = term => [term.name, ...term.aliases, ...(term.extra ? [] : [displayName(term.id)])];
-export function accepts(term, answer) {
-  const input = clean(answer);
-  return names(term).some(word => {
-    const normalized = clean(word);
-    return input === normalized || (!normalized.endsWith('s') && input === normalized + 's');
-  });
-}
-
-// Optimal string alignment counts an adjacent letter swap as one mistake.
-function spellingDistance(input, word) {
-  const rows = [Array.from({length:word.length+1}, (_,j)=>j)];
-  for(let i=1;i<=input.length;i++){
-    const row=rows[i]=[i];
-    for(let j=1;j<=word.length;j++){
-      row[j]=Math.min(rows[i-1][j]+1,row[j-1]+1,
-        rows[i-1][j-1]+Number(input[i-1]!==word[j-1]));
-      if(i>1&&j>1&&input[i-1]===word[j-2]&&input[i-2]===word[j-1]){
-        row[j]=Math.min(row[j],rows[i-2][j-2]+1);
-      }
-    }
-  }
-  return rows[input.length][word.length];
-}
-
-export function gradeSpelling(term, answer, bank) {
-  const text=answer.trim().replace(/^(the|a|an)\s+/i,'');
-  const input=clean(text);
-  const wrong={correct:false,spelling:term.name};
-  if(accepts(term,text))return {correct:true};
-  // Protect short abbreviations and distinct terms such as nucleus/nucleolus.
-  if(input.length<3||Object.values(bank).some(other=>accepts(other,text)))return wrong;
-  let best=Infinity,spelling;
-  for(const name of names(term)){
-    const word=clean(name);
-    const limit=word.length<=3?0:word.length<8?1:word.length<13?2:3;
-    if(!limit||Math.abs(input.length-word.length)>limit)continue;
-    const distance=spellingDistance(input,word);
-    if(distance<=limit&&distance<best){
-      best=distance;
-      spelling=name;
-    }
-  }
-  return spelling?{correct:true,spelling}:wrong;
-}
+export const { accepts, gradeSpelling } = spellingChecker(
+  term => [term.name, ...term.aliases, ...(term.extra ? [] : [displayName(term.id)])],
+  { allowPlurals: true }
+);

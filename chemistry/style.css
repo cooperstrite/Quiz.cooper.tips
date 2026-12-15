@@ -207,6 +207,8 @@
 .setting { border-bottom:1px solid var(--line); padding:20px 0; }
 .setting label { font-size:1.08rem; font-weight:680; }
 .mode-row .sets { grid-auto-columns:auto; }
+.mode-row .line { flex-wrap:wrap; }
+.mode-row .line:not([hidden]) + .caption { margin-top:10px; }
 .formats { padding:18px 0; }
 .formats summary { font-size:1.07rem; font-weight:680; cursor:pointer; }
 .formats summary span { float:right; color:var(--accent); font-size:.91rem; font-weight:620; }
@@ -277,7 +279,6 @@
   .question-footer .action { flex:auto; }
   .find .tile { aspect-ratio:1; }
   .find .table-scroll { margin-inline:-8px; padding-inline:8px; }
-  .mode-row { flex-wrap:wrap; }
   .settings .mode-row .sets { width:100%; }
   .sets button { padding:11px 6px; text-align:center; }
   .sets button b { font-size:.99rem; }

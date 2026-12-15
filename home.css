@@ -144,8 +144,8 @@ h1 em {
 }
 .subject-body p { margin: 6px 0 26px; }
 .subject-body .btn { margin-top: auto; }
-.coming { background: var(--wash); color: var(--muted); }
-.coming .icon { width: 19px; }
+.chem .btn { background: #3156c9; }
+.chem:hover .btn { background: #2444a8; }
 @media (hover: hover) {
   a.subject:hover { transform: translateY(-4px); box-shadow: 0 12px 28px #12233217; }
   .subject:hover .deck::before { transform: translateX(43%) rotate(23deg); }

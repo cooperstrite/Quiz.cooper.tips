@@ -1,4 +1,8 @@
 import { elements, byNumber, lists, aliases, families } from './elements.js';
+import { spellingChecker } from '../spelling.js';
+
+const { gradeSpelling } = spellingChecker(e =>
+  aliases[e.number] ? [e.name, aliases[e.number]] : [e.name]);
 
 export function shuffle(values) {
   const copy = [...values];
@@ -52,6 +56,15 @@ export function quickQuestion(number) {
   };
 }
 
+export const answerModes = { choice: 'Multiple choice', write: 'Write it', mixed: 'Mix both' };
+
+// Older saved quizzes and settings used a single write flag.
+export function savedMode(saved) {
+  if (saved?.mode !== undefined) return Object.hasOwn(answerModes, saved.mode) ? saved.mode : null;
+  if (typeof saved?.write === 'boolean') return saved.write ? 'write' : 'choice';
+  return null;
+}
+
 export const types = {
   name: 'Name the element', symbol: 'Give the symbol', number: 'Atomic number',
   clue: 'Use a definition', locate: 'Find on the table',
@@ -68,42 +81,38 @@ export const answerText = (format, e) => format === 'number' ? String(e.number) 
 
 // Store element IDs and the presentation order so an interrupted quiz can
 // be resumed with the same options. Every target occurs once per full round.
-export function makeRound({ scope, count, formats, write, review }) {
+export function makeRound({ scope, count, formats, write, mode = write ? 'write' : 'choice', review }) {
   const pool = lists[scope];
   const targets = shuffle(review ? pool.filter(n => review.includes(n)) : pool).slice(0,count);
   const selected = Object.keys(types).filter(t => formats.includes(t));
   if (!selected.length || !targets.length) throw new Error('Choose elements and a question type.');
   let rotation = [];
+  // Table selections don't use up a turn in the alternation.
+  let typeNext = mode === 'write' || (mode === 'mixed' && Math.random() < .5);
   const questions = targets.map(number => {
     if (!rotation.length) rotation = shuffle(selected);
     const format = rotation.pop();
-    const choices = write || format==='locate' ? [] :
+    const choices = typeNext || format==='locate' ? [] :
       shuffle([number,...shuffle(pool.filter(n => n!==number)).slice(0,3)]);
+    if (mode === 'mixed' && format !== 'locate') typeNext = !typeNext;
     return { number, format, choices };
   });
-  return { scope:String(scope), questions, write, answers:[], review:Boolean(review), position:0 };
+  return { scope:String(scope), questions, mode, answers:[], review:Boolean(review), position:0 };
 }
 
 export function validRound(round) {
-  if (!round || !['1','2','3'].includes(round.scope) || typeof round.write!=='boolean') return false;
+  const mode = savedMode(round);
+  if (!mode || !['1','2','3'].includes(round.scope)) return false;
   const { questions, position, answers, scope } = round;
   if (!Array.isArray(questions) || !Array.isArray(answers) || !Number.isInteger(position) ||
      position < 0 || position >= questions.length || (position !== answers.length && position + 1 !== answers.length)) return false;
   const belongs = number => lists[scope].includes(number);
-  return questions.every(q => q && belongs(q.number) && Object.hasOwn(types,q.format)
-    && Array.isArray(q.choices) && q.choices.every(belongs)
-    && (round.write || q.format==='locate' || (q.choices.length===4 && q.choices.includes(q.number))))
-    && answers.every(a => a && typeof a.text==='string' && typeof a.correct==='boolean');
-}
-
-function oneEdit(a,b) {
-  if (Math.abs(a.length-b.length)>1) return false;
-  if (a.length<b.length) return oneEdit(b,a);
-  let i = 0;
-  while (i<b.length && a[i]===b[i]) i++;
-  if (a.length>b.length) return a.slice(i+1)===b.slice(i);
-  return a.slice(i+1)===b.slice(i+1) ||
-    (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+  return questions.every(q => {
+    if (!q || !belongs(q.number) || !Object.hasOwn(types,q.format) || !Array.isArray(q.choices)) return false;
+    if (q.format === 'locate') return q.choices.length === 0;
+    if (!q.choices.length) return mode !== 'choice';
+    return mode !== 'write' && q.choices.length === 4 && q.choices.includes(q.number) && q.choices.every(belongs);
+  }) && answers.every(a => a && typeof a.text==='string' && typeof a.correct==='boolean');
 }
 
 export function grade(q, value) {
@@ -115,12 +124,9 @@ export function grade(q, value) {
   if (['symbol','locate'].includes(q.format)) {
     return { text, correct:text===target, capitalization:lower===target.toLowerCase() && text!==target };
   }
-  const names = [target.toLowerCase(),aliases[e.number]].filter(Boolean);
-  if (names.includes(lower)) return { text, correct:true };
-  // Never turn a different element (e.g. radon vs radium) into a correct answer.
-  const typo = /^[a-z]{4,}$/.test(lower) && names.some(name => name.length>=5 && oneEdit(name,lower))
-    && !elements.some(other => other.name.toLowerCase()===lower || aliases[other.number]===lower);
-  return { text, correct:typo, typo };
+  if (q.choices?.length) return { text, correct: text === target };
+  const { correct, spelling } = gradeSpelling(e, text, elements);
+  return { text, correct, typo: correct && Boolean(spelling) };
 }
 
 export function explain(q, answer) {

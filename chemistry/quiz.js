@@ -1,5 +1,6 @@
 import { byNumber, lists } from './elements.js';
-import { answerText, types, prompts, grade, explain, makeRound, record, finishRound, read, save, validRound, storageAvailable } from './study.js';
+import { answerModes, savedMode, answerText, types, prompts, grade, explain, makeRound,
+  record, finishRound, read, save, validRound, storageAvailable } from './study.js';
 import { bindTable, periodicTable, icon, speaker } from './table.js';
 import { stopSpeech } from '../pronunciation.js';
 
@@ -11,7 +12,7 @@ export function practice(root, scope, listPicker, dialog, review) {
   const previous = read('options',{});
   const formats = new Set(Object.keys(types).filter(t => !Array.isArray(previous.formats) || previous.formats.includes(t)));
   if (!formats.size) formats.add('name');
-  let write = previous.write === true, length = 'full';
+  let mode = savedMode(previous) || 'choice', length = 'full';
 
   function settings() {
     stopSpeech();
@@ -30,11 +31,14 @@ export function practice(root, scope, listPicker, dialog, review) {
           ${[5,10,20,40].filter(n=>n<count).map(n=>`<option value="${n}">${n} questions</option>`).join('')}
         </select>
       </div>
-      <div class="setting line mode-row"><h3>Answer mode</h3>
-        <div class="sets compact" role="group" aria-label="Answer mode">
-          <button data-mode="choice" aria-pressed="${!write}">Multiple choice</button>
-          <button data-mode="write" aria-pressed="${write}">Type it</button>
+      <div class="setting mode-row">
+        <div class="line">
+          <h3>Answer mode</h3>
+          <div class="sets compact" role="group" aria-label="Answer mode" aria-describedby="mode-note">
+            ${Object.entries(answerModes).map(([id,label]) => `<button data-mode="${id}">${label}</button>`).join('')}
+          </div>
         </div>
+        <p class="caption" id="mode-note" aria-live="polite"></p>
       </div>
       <details class="formats"><summary>Question types <span></span></summary>
         <div>${Object.keys(types).map(key => `<label><input type="checkbox" value="${key}" ${formats.has(key)?'checked':''}>${types[key]}</label>`).join('')}</div>
@@ -49,17 +53,23 @@ export function practice(root, scope, listPicker, dialog, review) {
     const total = () => length==='full' ? count : Number(length);
     function update() {
       const onlyTable = formats.size===1 && formats.has('locate');
-      root.querySelector('.mode-row').hidden = onlyTable;
-      root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='write')===write));
+      root.querySelector('.mode-row .line').hidden = onlyTable;
+      root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+      const names = formats.has('name') || formats.has('clue');
+      const typingTip = names ? 'Small spelling mistakes in element names still earn full credit.' :
+        'Enter symbols and atomic numbers exactly.';
+      root.querySelector('#mode-note').textContent = onlyTable ? 'You’ll select each answer on the periodic table.' :
+        mode === 'choice' ? 'Choose one of four answers.' :
+        mode === 'mixed' ? 'Alternate between choosing and typing. ' + typingTip : typingTip;
       root.querySelector('.formats summary span').textContent = formats.size===Object.keys(types).length ?
         'All 5 types' : formats.size+' selected';
       button.disabled = !formats.size;
       root.querySelector('[role=status]').textContent = !formats.size ? 'Choose at least one question type.' :
         `${total()} questions · ${length==='full'?'One for each element':'No repeated elements'}.`;
-      if (formats.size) save('options',{write,formats:[...formats]});
+      if (formats.size) save('options',{mode,formats:[...formats]});
     }
     lengthMenu.onchange = () => { length = lengthMenu.value; update(); };
-    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ write = b.dataset.mode==='write'; update(); });
+    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ mode = b.dataset.mode; update(); });
     root.querySelectorAll('.formats input').forEach(box=>box.onchange=()=>{
       if (box.checked) formats.add(box.value);
       else formats.delete(box.value);
@@ -80,8 +90,8 @@ export function practice(root, scope, listPicker, dialog, review) {
     update();
   }
 
-  function start(count, ids) {
-    round = makeRound({scope,count,formats:[...formats],write,review:ids});
+  function start(count, ids, answerMode = mode) {
+    round = makeRound({scope,count,formats:[...formats],mode:answerMode,review:ids});
     save('round',round);
     ask();
   }
@@ -90,7 +100,7 @@ export function practice(root, scope, listPicker, dialog, review) {
     const { questions, position, answers } = round;
     const q = questions[position], e = byNumber(q.number);
     const locate = q.format==='locate';
-    const typed = round.write && !locate;
+    const typed = !locate && !q.choices.length;
     const old = answers[position];
     stopSpeech();
     root.innerHTML = `<section class="panel activity-panel question ${locate?'find':''}">
@@ -155,7 +165,8 @@ export function practice(root, scope, listPicker, dialog, review) {
           else if (label===answer.text) b.classList.add('wrong');
         });
       }
-      const title = answer.correct ? (answer.typo?'Correct! Spelling · '+e.name:'Correct!') : 'Incorrect. The answer is '+key+'.';
+      const title = !answer.correct ? `Incorrect. The answer is ${key}.` :
+        answer.typo ? `Correct! The correct spelling is ${e.name}.` : 'Correct!';
       feedback.hidden = false;
       feedback.classList.add(answer.correct?'yes':'no');
       feedback.innerHTML = `<div class="line"><strong>${title}</strong>
@@ -214,7 +225,7 @@ export function practice(root, scope, listPicker, dialog, review) {
     });
     root.querySelector('.new-quiz').onclick = settings;
     root.querySelector('#check-progress').onclick = () => document.getElementById('progress-button').click();
-    if (missed.length) root.querySelector('.retry').onclick = () => start(missed.length,missed.map(q=>q.number));
+    if (missed.length) root.querySelector('.retry').onclick = () => start(missed.length,missed.map(q=>q.number),savedMode(round));
     window.scrollTo(0,0);
   }
 

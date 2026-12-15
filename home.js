@@ -1,6 +1,8 @@
 import { multipleChoiceTemplates, shuffleArray } from './biodiversity.js';
 import { getProgress, recordChallenge, storageAvailable } from './progress.js?v=2';
 import { keyTerms, terms } from './cells/terms.js';
+import { lists } from './chemistry/elements.js';
+import { quickQuestion } from './chemistry/study.js';
 
 const challenge = document.getElementById('challenge-dialog');
 const subjectLabel = document.getElementById('challenge-subject');
@@ -25,6 +27,7 @@ function cellQuestion(id) {
 const subjects = [
   { name: 'Biodiversity', questions: multipleChoiceTemplates, prepare: question => question },
   { name: 'Cells', questions: keyTerms, prepare: cellQuestion },
+  { name: 'Chemistry', questions: [...lists[1], ...lists[2]], prepare: quickQuestion },
 ];
 
 function drawQuestion() {
@@ -66,13 +69,17 @@ done.addEventListener('click', () => challenge.close());
 
 document.getElementById('progress-button').addEventListener('click', () => {
   const stats = getProgress();
-  let cells;
-  try { cells=JSON.parse(localStorage.getItem('cells-regular-score')); }
-  catch { cells=null; }
-  document.getElementById('cells-completed').textContent = cells?.completed || 0;
-  document.getElementById('cells-best').textContent = cells?.completed ? cells.best + '%' : '—';
-  document.getElementById('cells-last').textContent = cells?.completed ? cells.last + '%' : '—';
-  document.getElementById('summary').textContent = stats.completed || cells?.completed || stats.attempts
+  let hasResults = stats.completed || stats.attempts;
+  for (const [subject, key] of [['cells','cells-regular-score'], ['chemistry','chemistry-score']]) {
+    let scores;
+    try { scores = JSON.parse(localStorage.getItem(key)); }
+    catch { scores = null; }
+    document.getElementById(subject+'-completed').textContent = scores?.completed || 0;
+    document.getElementById(subject+'-best').textContent = scores?.completed ? scores.best + '%' : '—';
+    document.getElementById(subject+'-last').textContent = scores?.completed ? scores.last + '%' : '—';
+    if (scores?.completed) hasResults = true;
+  }
+  document.getElementById('summary').textContent = hasResults
     ? 'Your results from completed quizzes and quick challenges.'
     : 'Finish a quiz or try a quick challenge to see your first score here.';
   document.getElementById('completed').textContent = stats.completed;

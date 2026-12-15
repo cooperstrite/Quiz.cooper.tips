@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { elements, aliases, byNumber, families, lists } from '../chemistry/elements.js';
-import { elementPool, answerText, makeRound, validRound, grade, types, explain,
+import { elementPool, answerText, makeRound, validRound, savedMode, grade, types, explain,
   quickQuestion, record, read, save, finishRound, searchElements } from '../chemistry/study.js';
 
 test('the classroom lists preserve the exact assigned elements and card order', () => {
@@ -84,6 +84,57 @@ test('symbols require correct case, names tolerate a small typo and never accept
   assert.equal(grade({format:'number',number:8},'8a').correct,false);
   for(const e of elements)for(const other of elements){
     if(e!==other)assert.equal(grade({format:'name',number:e.number},other.name).correct,false);
+  }
+});
+
+test('written names and definitions give full credit for small spelling mistakes',()=>{
+  for (const format of ['name','clue']) {
+    for (const [number,text] of [[26,'iorn'],[12,'magnisum'],[17,'clorene'],[104,'ruthrfodum']]) {
+      assert.deepEqual(grade({format,number,choices:[]},text),{text,correct:true,typo:true});
+    }
+    for (const [number,text] of [[12,'The magnesium'],[13,'aluminium'],[16,'Sulphur'],[55,'Caesium']]) {
+      assert.deepEqual(grade({format,number},text),{text,correct:true,typo:false});
+    }
+    for (const [number,text] of [[54,'neon'],[10,'Xenon'],[12,'manganese'],[50,'Tni'],[8,'Ox'],[8,'Oxydin']]) {
+      assert.equal(grade({format,number},text).correct,false,text);
+    }
+  }
+  assert.equal(grade({format:'name',number:8,choices:[8,13,12,1]},'Oxyegn').correct,false);
+  assert.equal(grade({format:'symbol',number:12},'Mg').correct,true);
+  assert.equal(grade({format:'symbol',number:12},'Mn').correct,false);
+  assert.equal(grade({format:'number',number:12},'21').correct,false);
+});
+
+test('mixed rounds alternate choices and writing, leaving table questions interactive',()=>{
+  for (const scope of ['1','2','3']) {
+    const round=makeRound({scope,count:lists[scope].length,formats:Object.keys(types),mode:'mixed'});
+    assert.ok(validRound(round));
+    assert.equal(savedMode(round),'mixed');
+    let previous;
+    for (const q of round.questions) {
+      if (q.format==='locate') {
+        assert.equal(q.choices.length,0);
+        continue;
+      }
+      assert.notEqual(q.choices.length,previous);
+      previous=q.choices.length;
+      if (previous) {
+        assert.equal(new Set(q.choices).size,4);
+        assert.ok(q.choices.includes(q.number) && q.choices.every(n=>lists[scope].includes(n)));
+      }
+    }
+    assert.deepEqual(JSON.parse(JSON.stringify(round)).questions,round.questions);
+  }
+});
+
+test('older multiple-choice and written rounds can still be resumed',()=>{
+  for (const write of [true,false]) {
+    const round=makeRound({scope:1,count:5,formats:['name'],write});
+    delete round.mode;
+    round.write=write;
+    assert.equal(savedMode(round),write?'write':'choice');
+    assert.ok(validRound(round));
+    assert.equal(validRound({...round,write:!write}),false);
   }
 });
 
