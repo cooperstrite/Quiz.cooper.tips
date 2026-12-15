@@ -14,7 +14,9 @@ import { points } from '../cells/diagrams/points.js';
 import { waterState, tonicity, insideConcentration } from '../cells/osmosis.js';
 import { specimens } from '../cells/challenge-models.js';
 import { simulate } from '../cells/experiments.js';
-import { directions, makeLabTest } from '../cells/lab-trials.js';
+import { directions, makeLabTest, makeOutcomeGoals } from '../cells/lab-trials.js';
+import { gradeTestQuestion, answerKey } from '../cells/assessment.js';
+import { confidenceTotals, confidenceSummary } from '../cells/confidence.js';
 import * as T from '../cells/vendor/three.module.min.js';
 import { sectionView } from '../cells/section-view.js';
 import { assemblyLayers, build, release } from '../cells/scene.js';
@@ -158,6 +160,83 @@ test('all settings draw only from the chosen bank, including distractors',()=>{
     }
   }
   assert.throws(()=>makeRound({extra:true,selected:['interactive'],count:5}),RangeError);
+});
+test('teacher tests grade every question type against just its own bank, independently of confidence',()=>{
+  for(const extra of [false,true]){
+    const bank=extra?extension:terms;
+    const selected=available(extra);
+    for(const q of makeRound({extra,selected,count:selected.length})){
+      const match=q.format==='match';
+      const order=match?[...q.pairs].reverse():null;
+      const answers=match?Object.fromEntries(order.map(id=>[id,bank[id].name])):null;
+      const truth=q.format==='truth';
+      const answer=truth?(q.id===q.test?'True':'False'):q.format==='write'?bank[q.id].name:q.id;
+      for(const confidence of [undefined,0,1,2]){
+        const result=gradeTestQuestion(q,{order,answers,answer,confidence},bank);
+        assert.equal(result.correct,true,q.format);
+        assert.equal(result.confidence,confidence);
+        assert.deepEqual(result.items.map(item=>item.term.id),order||[q.id]);
+        assert(result.items.every(item=>item.correct&&item.explanation&&item.solution));
+      }
+      if(match)answers[order[0]]=bank[order[1]].name;
+      const other=q.words?.find(id=>id!==q.id);
+      const wrong=truth?(answer==='True'?'False':'True'):q.format==='write'?bank[other].name:other;
+      const result=gradeTestQuestion(q,{order,answers,answer:wrong},bank);
+      assert.equal(result.correct,false,q.format);
+      assert.equal(result.items.filter(item=>!item.correct).length,1);
+      assert(result.items[0].explanation);
+    }
+  }
+});
+test('answer review shows the original picture or the correct marker for each visual question',()=>{
+  const questions=makeRound({review:true,extra:false}).filter(q=>q.pins||q.format==='image')
+    .concat(makeRound({extra:false,selected:['interactive'],count:19}));
+  for(const q of questions){
+    const result=gradeTestQuestion(q,{answer:q.id},terms);
+    const key=answerKey([q],[result],terms);
+    if(q.pins){
+      assert(key.includes('class="key-plate'));
+      assert(key.includes('>'+q.pins[q.id]+'</span>'));
+    }else assert(key.includes(photo(q.id,terms[q.id].name)));
+  }
+});
+test('teacher answer key corrects misspellings and displays free text literally',()=>{
+  const q={format:'write',id:'nucleus'};
+  const good=gradeTestQuestion(q,{answer:'nucelus'},terms);
+  assert(good.correct);
+  assert.match(answerKey([q],[good],terms),/Correct spelling · Nucleus/);
+  const bad=gradeTestQuestion(q,{answer:'<b>word & word<\/b>'},terms);
+  assert(!bad.correct);
+  const key=answerKey([q],[bad],terms);
+  assert.match(key,/&lt;b&gt;word &amp; word&lt;\/b&gt;/);
+  assert.doesNotMatch(key,/<b>word/);
+});
+test('confidence counts only answers the student rated',()=>{
+  const results=[{correct:true,confidence:0},{correct:false,confidence:0},
+    {correct:true,confidence:1},{correct:false,confidence:2},{correct:true},{correct:false,confidence:null}];
+  assert.deepEqual(confidenceTotals(results).map(({correct,total})=>[correct,total]),[[1,2],[1,1],[0,1]]);
+  assert.match(confidenceSummary(results),/4 of 6/);
+  assert.equal(confidenceSummary([{correct:true}]),'');
+});
+test('reverse goals cover both cells and accept every concentration that produces the requested change',()=>{
+  const goals=makeOutcomeGoals();
+  assert.equal(goals.length,6);
+  assert.equal(new Set(goals.map(g=>g.prompt)).size,6);
+  assert.equal(new Set(goals.map(g=>g.type+g.correct)).size,6);
+  for(const {type,correct,start} of goals){
+    assert(start>=1&&start<=9);
+    assert.notEqual(simulate('osmosis',type,{outside:start}).correct,correct);
+    let solutions=0;
+    for(let outside=1;outside<=9;outside++){
+      const trial=simulate('osmosis',type,{outside});
+      const state=waterState(trial,1);
+      const size=type==='plant'?state.vacuole:state.width;
+      assert.equal(Math.sign(size-1),Math.sign(insideConcentration-outside));
+      assert.equal(trial.correct===correct,Math.sign(size-1)===[1,0,-1][correct]);
+      if(trial.correct===correct)solutions++;
+    }
+    assert.equal(solutions,correct===1?1:4);
+  }
 });
 test('osmosis compares concentrations at equal initial pressure and photosynthesis uses the limiting factor',()=>{
   for(const type of ['plant','animal']){

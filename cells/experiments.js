@@ -1,7 +1,8 @@
 import { mountModel, motionGuide } from './model.js';
 import { icon } from './widgets.js';
 import { insideConcentration, outsideLevels, tonicity } from './osmosis.js';
-import { directions, simulate, makeLabTest } from './lab-trials.js';
+import { confidencePicker, confidenceSummary } from './confidence.js';
+import { directions, simulate, makeLabTest, makeOutcomeGoals } from './lab-trials.js';
 import { photo } from './photos.js';
 
 export { simulate };
@@ -30,6 +31,11 @@ function concentrations(outside){
       <small>${tonicity(outside,insideConcentration)}</small></span>`;
 }
 
+function displayConcentrations(container,outside,slider){
+  container.innerHTML=concentrations(outside);
+  slider?.setAttribute('aria-valuetext',`${outside} ${outside===1?'unit':'units'}, ${tonicity(outside,insideConcentration)}`);
+}
+
 export function open(root,{type:initial,id:mode}) {
   const history={osmosis:[],extremes:[]};
   if(initial&&!Object.hasOwn(labs,initial)){
@@ -37,36 +43,44 @@ export function open(root,{type:initial,id:mode}) {
     mode='practice';
     window.history.replaceState(null,'','#experiments/osmosis');
   }
-  let model,id,type='animal',testing=mode==='test';
+  if(mode!=='test'&&!(mode==='reverse'&&initial==='osmosis'))mode='practice';
+  let model,id,type='animal';
   root.innerHTML=`<div class="line lab-toolbar">
     <div class="segment lab-switch" role="group" aria-label="Virtual experiments">
       ${Object.entries(labs).map(([key,lab])=>`<button data-lab="${key}">${lab.name}</button>`).join('')}
     </div>
     <div class="segment lab-mode" role="group" aria-label="Experiment mode">
-      <button data-mode="practice">Practice</button><button data-mode="test">Test me</button>
+      <button data-mode="practice">Practice</button>
+      <button data-mode="reverse">Reverse challenge</button>
+      <button data-mode="test">Test me</button>
     </div>
   </div>
   <div class="lab"></div>${motionGuide}`;
   const body=root.querySelector('.lab');
   const tabs=root.querySelectorAll('[data-lab]');
   const modes=root.querySelectorAll('[data-mode]');
-  function switchLab(key,test=testing){
-    if(key===id&&test===testing)return;
-    testing=test;
-    window.history.replaceState(null,'','#experiments/'+key+(testing?'/test':''));
+  function switchLab(key,next=mode){
+    if(key!=='osmosis'&&next==='reverse')next='practice';
+    if(key===id&&next===mode)return;
+    mode=next;
+    window.history.replaceState(null,'','#experiments/'+key+(mode==='practice'?'':'/'+mode));
     load(key);
   }
   tabs.forEach(b=>b.onclick=()=>switchLab(b.dataset.lab));
-  modes.forEach(b=>b.onclick=()=>switchLab(id,b.dataset.mode==='test'));
+  modes.forEach(b=>b.onclick=()=>switchLab(id,b.dataset.mode));
   function load(key){
     model?.destroy();
     id=key;
     const extreme=id==='extremes';
     const lab=labs[id];
     tabs.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.lab===id));
-    modes.forEach(btn=>btn.setAttribute('aria-pressed',(btn.dataset.mode==='test')===testing));
-    if(testing){
-      model=mountTest(body,id,()=>switchLab(id,false));
+    modes.forEach(btn=>{
+      btn.hidden=extreme&&btn.dataset.mode==='reverse';
+      btn.setAttribute('aria-pressed',btn.dataset.mode===mode);
+    });
+    if(mode!=='practice'){
+      const practice=()=>switchLab(id,'practice');
+      model=mode==='reverse'?mountReverse(body,practice):mountTest(body,id,practice);
       return;
     }
     body.innerHTML=`<section class="panel experiment">
@@ -146,8 +160,7 @@ export function open(root,{type:initial,id:mode}) {
     function reset(){
       guess=undefined;
       const outside=extreme?outsideLevels[flow()]:Number(slider.value);
-      body.querySelector('.concentrations').innerHTML=concentrations(outside);
-      slider?.setAttribute('aria-valuetext',`${outside} ${outside===1?'unit':'units'}, ${tonicity(outside,insideConcentration)}`);
+      displayConcentrations(body.querySelector('.concentrations'),outside,slider);
       run.disabled=!extreme;
       run.innerHTML=icon('play')+' Run trial';
       settings.disabled=false;
@@ -202,12 +215,13 @@ export function open(root,{type:initial,id:mode}) {
 
 function mountTest(root,id,practice){
   const name=labs[id].name;
-  let questions,index,misses,model,type;
+  let questions,index,misses,model,type,ratings;
   const destroy=()=>{model?.destroy();model=null;type=null;};
   function begin(){
     questions=makeLabTest(id);
     index=0;
     misses=[];
+    ratings=[];
     root.innerHTML=`<section class="panel experiment lab-test">
       <div class="line status"><div class="small-label">${name} · Test me</div><span></span></div>
       <div class="meter"><div></div></div>
@@ -234,6 +248,7 @@ function mountTest(root,id,practice){
       <fieldset aria-label="Choose your answer">
         ${q.options.map(option=>`<button class="prediction" aria-pressed="false">${option}</button>`).join('')}
       </fieldset>
+      <div class="confidence"></div>
       <div class="observation" role="status" hidden></div>
       <button class="btn primary check" disabled>Check answer</button>`;
     if(type!==q.type){
@@ -244,6 +259,8 @@ function mountTest(root,id,practice){
       model.stop();
       model.reset();
     }
+    const draft={};
+    const lockRating=confidencePicker(controls.querySelector('.confidence'),draft);
     const feedback=controls.querySelector('.observation');
     const check=controls.querySelector('.check');
     const answers=controls.querySelectorAll('.prediction');
@@ -256,6 +273,8 @@ function mountTest(root,id,practice){
     check.onclick=()=>{
       controls.querySelector('fieldset').disabled=true;
       const correct=chosen===q.answer;
+      lockRating();
+      ratings.push({correct,confidence:draft.confidence});
       if(!correct)misses.push({q,chosen});
       answers.forEach((b,i)=>{
         if(q.options[i]===q.answer)b.classList.add('right');
@@ -280,11 +299,122 @@ function mountTest(root,id,practice){
       <div class="small-label">${name} · Test results</div>
       <h2 tabindex="-1">${questions.length-misses.length} of ${questions.length} correct</h2>
       <p>This score is just for this test. Your regular quiz score stays the same.</p>
+      ${confidenceSummary(ratings)}
       <div class="line"><button class="btn secondary practice">Back to practice</button>
         <button class="btn primary retry">Try again</button></div>
       ${misses.map(({q,chosen})=>`<div class="review-trial"><p>${q.trial.conditions}</p>
         <h3>${q.prompt}</h3><p>You chose “${chosen}”.</p><strong>${q.answer}</strong>
         <p>${q.explanation}</p></div>`).join('')}
+    </section>`;
+    root.querySelector('.practice').onclick=practice;
+    root.querySelector('.retry').onclick=begin;
+    root.querySelector('h2').focus();
+  }
+  begin();
+  return {destroy};
+}
+
+function mountReverse(root,practice){
+  let goals,index,firstTries,model,type;
+  const destroy=()=>{model?.destroy();model=null;type=null;};
+  function begin(){
+    goals=makeOutcomeGoals();
+    index=0;
+    firstTries=[];
+    root.innerHTML=`<section class="panel experiment lab-test reverse">
+      <div class="line status"><div class="small-label">Osmosis · Reverse challenge</div><span></span></div>
+      <div class="meter"><div></div></div>
+      <h2 tabindex="-1"></h2>
+      <p>Set the outside concentration to reach the goal, then test your solution. Only water can cross the membrane.</p>
+      <div class="lab-workspace">
+        <div class="model lab-model"></div>
+        <div class="lab-controls">
+          <div class="concentrations" aria-live="polite" aria-atomic="true"></div>
+          <label class="slider"><span>Outside concentration</span>
+            <input type="range" name="outside" min="${outsideLevels.in}" max="${outsideLevels.out}">
+            <span class="range-ends"><span>${outsideLevels.in} · Dilute</span><span>Concentrated · ${outsideLevels.out}</span></span>
+          </label>
+          <div class="confidence"></div>
+          <div class="observation" role="status" hidden></div>
+          <button class="btn primary check"></button>
+        </div>
+      </div>
+      <p class="scale-note">You’re working backward from a goal. Both sides start at equal pressure. In water filters, <a href="https://www.epa.gov/watersense/point-use-reverse-osmosis-systems">reverse osmosis</a> uses added pressure to push water through a membrane.</p>
+    </section>`;
+    showGoal();
+  }
+  function showGoal(){
+    const goal=goals[index];
+    const heading=root.querySelector('h2');
+    heading.textContent=goal.prompt;
+    root.querySelector('.status span').textContent=`Goal ${index+1} of ${goals.length}`;
+    const meter=root.querySelector('.meter div');
+    meter.style.width=100*index/goals.length+'%';
+    if(type!==goal.type){
+      destroy();
+      type=goal.type;
+      model=mountModel(root.querySelector('.model'),{type,experiment:'osmosis',onPick:id=>model.select(id,2)});
+    }
+    const concentrationsBox=root.querySelector('.concentrations');
+    const slider=root.querySelector('input[name=outside]');
+    const check=root.querySelector('.check');
+    const feedback=root.querySelector('.observation');
+    const draft={};
+    const lockRating=confidencePicker(root.querySelector('.confidence'),draft);
+    let attempts=0;
+    function adjust(){
+      displayConcentrations(concentrationsBox,Number(slider.value),slider);
+      feedback.hidden=true;
+      check.disabled=false;
+      check.textContent=attempts?'Try again':'Test solution';
+      model.stop();
+      model.reset();
+    }
+    slider.disabled=false;
+    slider.value=goal.start;
+    slider.oninput=adjust;
+    adjust();
+    check.onclick=()=>{
+      const trial=simulate('osmosis',type,{outside:Number(slider.value)});
+      const correct=trial.correct===goal.correct;
+      if(!attempts){
+        firstTries.push({correct,confidence:draft.confidence});
+        lockRating();
+      }
+      attempts++;
+      feedback.hidden=false;
+      const tip=['You want more water to enter than leave.','You want equal amounts to enter and leave.','You want more water to leave than enter.'][goal.correct];
+      feedback.innerHTML=`<strong>${correct?'Goal reached':'Try another concentration'} · ${trial.tonic} outside</strong>${trial.steps[0]} ${trial.steps[1]} ${correct?'':tip}`;
+      model.runTrial(trial,()=>{});
+      if(correct){
+        slider.disabled=true;
+        meter.style.width=100*(index+1)/goals.length+'%';
+        check.textContent=index+1===goals.length?'See results':'Next goal';
+        check.onclick=()=>++index===goals.length?finish():showGoal();
+      }else{
+        check.disabled=true;
+        check.textContent='Adjust the slider to retry';
+        slider.focus({preventScroll:true});
+      }
+      const host=root.querySelector('.lab-model');
+      if(host.getBoundingClientRect().top<0)host.scrollIntoView({block:'start'});
+      else if(check.getBoundingClientRect().bottom>window.innerHeight)check.scrollIntoView({block:'nearest'});
+    };
+    if(index>0){
+      heading.focus({preventScroll:true});
+      if(heading.getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
+    }
+  }
+  function finish(){
+    destroy();
+    const solved=firstTries.filter(answer=>answer.correct).length;
+    root.innerHTML=`<section class="panel experiment lab-results">
+      <div class="small-label">Osmosis · Reverse challenge</div>
+      <h2 tabindex="-1">All ${goals.length} goals reached</h2>
+      <p>You solved ${solved} of ${goals.length} on your first try. Only first attempts count here. Your quiz score stays the same.</p>
+      ${confidenceSummary(firstTries)}
+      <div class="line"><button class="btn secondary practice">Back to practice</button>
+        <button class="btn primary retry">Play again</button></div>
     </section>`;
     root.querySelector('.practice').onclick=practice;
     root.querySelector('.retry').onclick=begin;

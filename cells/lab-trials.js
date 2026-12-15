@@ -1,4 +1,4 @@
-import { insideConcentration, osmosisTrial } from './osmosis.js';
+import { insideConcentration, outsideLevels, osmosisTrial } from './osmosis.js';
 import { shuffled } from './terms.js';
 
 export const directions=['Into the cell','Equal both ways','Out of the cell'];
@@ -16,6 +16,20 @@ export function simulate(id,type,values){
     steps:[light?'Yellow rays show light reaching the chloroplast.':'Without light, the chloroplast cannot capture energy for photosynthesis.',
       rate?'Splitting water releases oxygen. Look for red pairs leaving the chloroplast.':'With a missing input, photosynthesis cannot keep going in this model.',
       `The oxygen production rate is ${rate} out of 100. The comparison rate is 50.`]};
+}
+
+// Work backward from a visible outcome. The target is a direction of
+// net water movement, so any outside concentration that produces it works.
+export function makeOutcomeGoals(){
+  const prompts={
+    animal:['Make the animal cell swell.', 'Keep the animal cell the same size.', 'Make the animal cell shrink.'],
+    plant:['Help the plant cell’s central vacuole fill with water.', 'Keep the plant cell’s central vacuole the same size.', 'Make the plant cell’s central vacuole lose water.'],
+  };
+  const levels=Array.from({length:outsideLevels.out-outsideLevels.in+1},(_,i)=>outsideLevels.in+i);
+  return shuffled(Object.entries(prompts).flatMap(([type,goals])=>goals.map((prompt,correct)=>{
+    const start=shuffled(levels).find(outside=>osmosisTrial(type,{outside}).correct!==correct);
+    return {type,prompt,correct,start};
+  })));
 }
 
 // Keep each answer with the trial that demonstrates it. Shuffle only after
