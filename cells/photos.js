@@ -22,6 +22,9 @@ for (const [sheet,list] of Object.entries(sheets)) {
     `--picture:url("images/${sheet}.webp");--tile:${[.55,50,99.45][i%3]}% ${i<3?1:99}%`));
 }
 
+export function thumbnail(id){
+  return `<span class="specimen" aria-hidden="true" style='${positions.get(id)}'></span>`;
+}
 export function photo(id,label='Study image') {
   const css = positions.get(id);
   if (!css) throw new Error('Missing picture for '+id);

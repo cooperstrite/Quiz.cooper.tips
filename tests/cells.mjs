@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { terms, ids, keyTerms, accepts, gradeSpelling } from '../cells/terms.js';
 import { extension } from '../cells/extension.js';
-import { makeRound, available, questionText } from '../cells/questions.js';
+import { makeRound, available, questionText, personalizedRound } from '../cells/questions.js';
+import { advance, progressGroups, reviewIds, explainMistake, typedChoice } from '../cells/progress.js';
+import { newBuild } from '../cells/activities.js';
 import { photo } from '../cells/photos.js';
-import { partsFor } from '../cells/layout.js';
+import { layout, partsFor } from '../cells/layout.js';
 import { createProcesses, duration, steps, trialSymbols } from '../cells/processes.js';
 import { diagramKey, jobs, sides } from '../cells/diagrams.js';
 import { points } from '../cells/diagrams/points.js';
@@ -15,7 +17,7 @@ import { simulate } from '../cells/experiments.js';
 import { directions, makeLabTest } from '../cells/lab-trials.js';
 import * as T from '../cells/vendor/three.module.min.js';
 import { sectionView } from '../cells/section-view.js';
-import { build, release } from '../cells/scene.js';
+import { assemblyLayers, build, release } from '../cells/scene.js';
 import { makeSection } from '../cells/interiors.js';
 
 test('the 25 key words, regular bank and optional collection stay separate',()=>{
@@ -64,6 +66,74 @@ test('typed answers allow minor spelling errors and distinguish close but differ
   }
   assert.deepEqual(gradeSpelling(extension.peroxisomes,'peroxisoms',extension),{correct:true,spelling:'Peroxisomes'});
 });
+test('mastery requires two consecutive successes for the same term and resets on a miss',()=>{
+  const progress={};
+  const mark=(id,right)=>progress[id]=advance(progress[id],right);
+  mark('wall',true);
+  mark('golgi',false);
+  assert.deepEqual(progressGroups(progress).map(g=>g.length),[1,1,0,23]);
+  assert.deepEqual(reviewIds(progress),['golgi','wall']);
+  mark('wall',true);
+  assert.deepEqual(progressGroups(progress)[2],['wall']);
+  assert.deepEqual(reviewIds(progress),['golgi']);
+  mark('wall',false);
+  mark('wall',true);
+  assert.deepEqual(progress.wall,{streak:1,attempts:4,misses:1});
+  assert.deepEqual(progressGroups(progress)[2],[]);
+  assert.equal(typedChoice('rough ER',terms),terms.rough);
+  const why=explainMistake(terms.nucleus,terms.nucleolus);
+  assert.match(why,/ribosomes/i);
+  assert.match(why,/DNA/);
+});
+
+test('personalized practice uses each selected term once in the right bank',()=>{
+  const progress={nucleus:advance(null,false),plant:advance(null,true),pores:advance(null,false)};
+  assert.deepEqual(reviewIds(progress),['nucleus','plant']);
+  assert.deepEqual(reviewIds(progress,true),['pores']);
+  assert.deepEqual(personalizedRound(['nucleus','plant','wall'],false,{...progress,wall:advance(null,true)}).map(q=>q.format),
+    ['choice','image','write']);
+  for(const extra of [true,false]){
+    const bank=extra?extension:terms;
+    const ids=extra?Object.keys(extension):keyTerms;
+    for(const history of [{},progress,Object.fromEntries(ids.map(id=>[id,{streak:2,attempts:2,misses:0}]))]){
+      const queue=reviewIds(history,extra);
+      const questions=personalizedRound(queue,extra);
+      assert(queue.length>0&&queue.length<=5);
+      assert.deepEqual(questions.map(q=>q.id),queue);
+      assert.equal(new Set(queue).size,queue.length);
+      for(const q of questions)assert(q.words.includes(q.id)&&q.words.every(key=>bank[key]));
+    }
+  }
+});
+
+test('each build starts empty and reveals every instance of the requested structure',()=>{
+  for(const type of ['plant','animal']){
+    const {steps,placed}=newBuild(type);
+    const keys=Object.keys(layout[type]);
+    assert.deepEqual(steps.map(s=>s.id).sort(),keys.slice().sort());
+    const cell=build(type);
+    const show=assemblyLayers(cell,type);
+    const check=()=>{
+      show(placed);
+      cell.root.traverse(node=>{
+        const id=node.userData.id;
+        if(keys.includes(id))assert.equal(node.visible,placed.has(id),type+' '+id);
+      });
+      assert.equal(cell.nodes.traffic.visible,placed.size===keys.length);
+    };
+    check();
+    for(const step of steps){
+      assert(step.choices.includes(step.id)&&step.choices.every(id=>keys.includes(id)));
+      assert.equal(new Set(step.choices).size,3);
+      placed.add(step.id);
+      check();
+    }
+    placed.clear();
+    check();
+    release(cell);
+  }
+});
+
 test('review covers the 40 prompts with a fresh image key',()=>{
   const round=makeRound({review:true,extra:false});
   assert.equal(round.length,40);

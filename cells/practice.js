@@ -1,6 +1,7 @@
 import { extension } from './extension.js';
 import { terms, keyTerms, shuffled, accepts, gradeSpelling } from './terms.js';
-import { available, formats, makeRound, questionText } from './questions.js';
+import { available, formats, makeRound, personalizedRound, questionText } from './questions.js';
+import { recordTerm, explainMistake, typedChoice, readProgress, reviewIds } from './progress.js';
 import { icon, speaker, loadValue, saveValue } from './widgets.js';
 import { mountModel, motionGuide } from './model.js';
 import { photo } from './photos.js';
@@ -45,7 +46,23 @@ function writtenMatches(container,pairs,bank,ready){
     };
   });
   ready(false);
-  return ()=>inputs.filter((input,i)=>checkWritten(input,bank[ids[i]],bank)).length;
+  return ()=>{
+    let right=0;
+    inputs.forEach((input,i)=>{
+      const term=bank[ids[i]];
+      const correct=checkWritten(input,term,bank);
+      if(correct)right++;
+      const feedback=input.nextElementSibling;
+      feedback.append(' · '+recordTerm(term,correct));
+      if(!correct){
+        const why=document.createElement('span');
+        why.className='match-reason';
+        why.textContent=explainMistake(term,typedChoice(input.value,bank));
+        feedback.append(why);
+      }
+    });
+    return right;
+  };
 }
 
 function matching(container, pairs, bank, enabled, ready) {
@@ -103,14 +120,21 @@ function matching(container, pairs, bank, enabled, ready) {
       btn.disabled=true;
       btn.classList.add(correct?'right':'wrong');
       const answer=document.createElement('strong');
-      answer.textContent=(correct?'✓ ':'Correct match · ')+bank[id].name;
+      answer.textContent=(correct?'✓ ':'Correct match · ')+bank[id].name+' · '+recordTerm(bank[id],correct);
       btn.querySelector('span').prepend(answer);
+      if(!correct){
+        const why=document.createElement('span');
+        why.className='match-reason';
+        const other=bank[links.get(id)];
+        why.textContent=explainMistake(bank[id],other);
+        btn.querySelector('span').append(why);
+      }
     });
     return right;
   };
 }
 
-export function open(root, {current,extra}) {
+export function open(root, {current,extra,review}) {
   const bank=extra?extension:terms;
   const pool=extra?Object.keys(extension):keyTerms;
   const modes=available(extra);
@@ -175,6 +199,10 @@ export function open(root, {current,extra}) {
   }
   function settings() {
     destroy();
+    if(review){
+      review=null;
+      history.replaceState(null,'',extra?'#challenge/quiz':'#quiz');
+    }
     const best=loadValue(scope+'-score',null);
     root.innerHTML=`<section class="panel practice-card settings">
       <div class="line"><h2>${extra?'Challenge quiz':'Cells practice quiz'}</h2>
@@ -229,7 +257,7 @@ export function open(root, {current,extra}) {
       <div class="line status"><b>Question ${index+1} of ${batch.length}</b>
         <span>Score ${score}</span><button class="tool" id="options">${icon('settings')} Settings</button></div>
       <div class="meter"><div style="width:${100*index/batch.length}%"></div></div>
-      <div class="small-label">${formats[q.format]}</div>
+      <div class="small-label">${review?'Personalized review · ':''}${formats[q.format]}</div>
       <h2 tabindex="-1">${prompt}</h2>
       ${clue?`<p class="clue">${term.clue}</p>`:''}
       <div class="question-grid ${q.pins||q.format==='image'?'visual':''}">
@@ -331,8 +359,13 @@ export function open(root, {current,extra}) {
       message.classList.add(correct?'right':'wrong');
       const title=isMatch?right+' out of '+q.pairs.length+' correct':written?term.name:
         (correct?'Correct! ':'Answer · ')+(truth?expected+' · ':interactive?q.pins[q.id]+' · ':'')+term.name;
+      const state=isMatch?'':recordTerm(term,correct);
+      const chosen=truth?bank[q.test]:written?typedChoice(answer,bank):bank[answer];
+      const detail=isMatch?(correct?'You matched every definition.':'Review the explanations under each missed definition.'):
+        !correct?explainMistake(term,chosen):truth&&q.test!==q.id?bank[q.test].name+' — '+bank[q.test].clue+' '+term.detail:term.detail;
       message.innerHTML=`<div class="line"><strong>${title}</strong>${isMatch?'':speaker(q.id)}</div>
-        <p>${isMatch?(correct?'You matched every definition.':'Check the corrected matches above.'):truth&&q.test!==q.id?bank[q.test].name+' — '+bank[q.test].clue+' '+term.detail:term.detail}</p>`;
+        ${!correct&&!isMatch?'<strong class="why-heading">Why this answer fits</strong>':''}
+        <p>${detail}</p>${state?`<div class="term-state">${state} · ${term.name}</div>`:''}`;
       root.querySelector('.status span').textContent='Score '+score;
       root.querySelector('.meter div').style.width=100*(index+1)/batch.length+'%';
       button.textContent=index===batch.length-1?'See results':'Next question';
@@ -344,13 +377,13 @@ export function open(root, {current,extra}) {
     destroy();
     const percentage=Math.round(100*score/batch.length);
     const stats=loadValue(scope+'-score',{best:0,completed:0});
-    if(!retry)saveValue(scope+'-score',{last:percentage,best:Math.max(percentage,stats.best),completed:stats.completed+1});
+    if(!retry&&!review)saveValue(scope+'-score',{last:percentage,best:Math.max(percentage,stats.best),completed:stats.completed+1});
     root.innerHTML=`<section class="panel practice-card results">
-      <span class="small-label">${extra?'Optional challenge':'Cells'} · ${retry?'Review':'Results'}</span>
+      <span class="small-label">${extra?'Optional challenge':'Cells'} · ${review?'Personalized review':retry?'Review':'Results'}</span>
       <h2>${score} out of ${batch.length} correct</h2>
       <p>${mistakes.length?'Here are the answers to review.':'You got every question right!'}</p>
       <div class="result-actions">${mistakes.length?'<button class="btn primary retry">Retry missed questions</button>':''}
-        <button class="btn secondary again">New quiz</button></div>
+        <button class="btn secondary again">New quiz</button><button class="text-link" data-progress>View my progress →</button></div>
       ${mistakes.map(q=>`<div class="review-item"><strong>${questionText(q,bank)}</strong>
         ${(q.pairs||[q.id]).map(id=>`<p>${termsLabel(q,id)} · ${bank[id].clue}</p>`).join('')}</div>`).join('')}
     </section>`;
@@ -363,6 +396,10 @@ export function open(root, {current,extra}) {
     return prefix+bank[id].name;
   }
   if(current==='match') standalone();
+  else if(review){
+    const progress=readProgress(extra);
+    begin(personalizedRound(review===true?reviewIds(progress,extra):review,extra,progress),false);
+  }
   else settings();
   return destroy;
 }

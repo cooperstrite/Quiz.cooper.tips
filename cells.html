@@ -14,6 +14,10 @@
     <header class="site-header">
       <a class="brand" href="./"><img src="assets/quiz.png" width="44" height="44" alt="" />Quiz.cooper.tips</a>
       <div class="tools">
+        <button class="tool progress-tool" data-progress aria-haspopup="dialog" aria-label="View my progress" title="View my progress">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19V12M11 19V5M18 19V9" stroke-width="3.5"/></svg>
+          <span>View my progress</span><span class="short-progress">Progress</span>
+        </button>
         <a class="tool" href="./">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
           All subjects
@@ -43,6 +47,7 @@
       </div>
       <div role="status" id="voice-notice" hidden></div>
       <div id="activity"></div>
+      <dialog class="panel progress-dialog" aria-labelledby="progress-title"></dialog>
     </main>
     <footer class="site-credit">Created by Cooper.</footer>
   </body>

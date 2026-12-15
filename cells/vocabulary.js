@@ -4,12 +4,14 @@ import { photo } from './photos.js';
 import { speaker } from './widgets.js';
 import { moleculeIds } from './molecules.js';
 import { partsFor } from './layout.js';
+import { readProgress, termStatus } from './progress.js';
 
 export function vocabulary(root, initial, extra = false) {
   const terms = extra ? extension : regular;
   const ids = extra ? Object.keys(extension) : standardIds;
   const displayName = id => extra ? terms[id].name : fullName(id);
   const start = ids.includes(initial) ? initial : extra ? ids[0] : keyTerms[0];
+  const progress=readProgress(extra);
   root.innerHTML = `<section class="panel vocabulary">
     <div class="vocab-heading">
       <h2>Study vocabulary</h2>
@@ -55,7 +57,7 @@ export function vocabulary(root, initial, extra = false) {
     const term = terms[id];
     const type = partsFor('animal').includes(id) ? 'animal' : partsFor('plant').includes(id) ? 'plant' : '';
     detail.innerHTML = `${photo(id,term.name)}
-      <div class="small-label">${term.group}</div>
+      <div class="small-label">${term.group}${progress[id]?' · '+termStatus(progress[id]):''}</div>
       <div class="line"><h3>${displayName(id)}</h3>${speaker(id)}</div>
       <p class="meaning">${term.clue}</p><p>${term.detail}</p>
       ${extra?`<a class="text-link" href="#challenge/explore/${id}">View in challenge 3D explorer ${iconArrow}</a>`:moleculeIds.includes(id)?`<a class="text-link" href="#explore/animal/${id}">Find this molecule in 3D ${iconArrow}</a>`:type?`<a class="text-link" href="#explore/${type}/${id}">Locate in the ${type} cell ${iconArrow}</a>`:''}`;

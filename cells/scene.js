@@ -401,20 +401,42 @@ export function release({root,surfaces}){
   const geometries=new Set(), materials=new Set();
   root.traverse(o=>{
     if(o.isInstancedMesh)o.dispose();
-    if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);}
+    if(o.isMesh||o.isLine){geometries.add(o.geometry);materials.add(o.material);}
   });
   geometries.forEach(g=>g.dispose());
   materials.forEach(m=>m.dispose());
   surfaces.dispose();
 }
 
-export function scene(canvas,type,blueprint) {
+// Keep repeated bodies (for example all four chloroplasts) in one build step.
+// The nucleus includes its contents. The dashed guide rotates with the cell.
+export function assemblyLayers({root,nodes},type){
+  const layers=[];
+  root.traverse(obj=>{
+    if(Object.hasOwn(layout[type],obj.userData.id))layers.push(obj);
+  });
+  const path=[];
+  turn(240,t=>path.push(outline(type==='plant',t)));
+  path.push(path[0]);
+  const guide=new T.Line(new T.BufferGeometry().setFromPoints(path),
+    new T.LineDashedMaterial({color:0xb4eaff,dashSize:.16,gapSize:.1}));
+  guide.computeLineDistances();
+  root.add(guide);
+  return placed=>{
+    for(const obj of layers)obj.visible=placed.has(obj.userData.id);
+    guide.visible=!placed.has(type==='plant'?'wall':'membrane');
+    nodes.traffic.visible=placed.size===Object.keys(layout[type]).length;
+  };
+}
+
+export function scene(canvas,type,blueprint,assembly) {
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
   const world=new T.Scene();
   const camera=new T.OrthographicCamera(-6,6,4,-4,.1,80);
   camera.position.z=20;
   const cell=build(type,blueprint);
+  const assemble=assembly&&assemblyLayers(cell,type);
   const { root,anchor,movers,nodes }=cell;
   let section;
   const play=blueprint?null:createProcesses(root,nodes,type,anchor);
@@ -446,6 +468,7 @@ export function scene(canvas,type,blueprint) {
       root.rotation.set(pitch,yaw,0,'YXZ');
       root.updateMatrixWorld();
       const target=play?.(action);
+      assemble?.(assembly);
       const center=target || (focus ? anchor(focus).multiplyScalar(Math.min(1,(zoom-1)*1.25)) : v(0,0));
       if(state.waterLab||action?.trial)center.y-=28/(scale*zoom);
       else if(action)center.y-=.33;

@@ -48,6 +48,15 @@ function addChoices(q, extra) {
   return q;
 }
 
+export function personalizedRound(ids,extra,progress={}){
+  const bank=extra?extension:terms;
+  return ids.filter(id=>Object.hasOwn(bank,id)).map(id=>{
+    const image=!extra&&(pond.includes(id)||kinds.includes(id));
+    const format=image?'image':progress[id]?.streak===1?'write':'choice';
+    return addChoices({format,id},extra);
+  });
+}
+
 function classReview(){
   const batch = sampleDefinitions.map(id=>({format:'choice',id}));
   batch.push(...labelQuestions.map(q=>({...q})));

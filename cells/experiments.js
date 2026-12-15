@@ -185,8 +185,9 @@ export function open(root,{type:initial,id:mode}) {
       model.runTrial(trial,step=>status.textContent=trial.steps[step],()=>{
         settings.disabled=false;
         run.textContent='Run again';run.disabled=false;
-        const feedback=extreme?'':(guess===trial.correct?'Your prediction was right. ':'Check your prediction. ')+lab.options[trial.correct]+'. ';
-        status.innerHTML=`<strong>${feedback}${trial.tonic} outside · ${trial.outcome}.</strong> ${trial.result}`;
+        const missed=!extreme&&guess!==trial.correct;
+        const feedback=extreme?'':(missed?'Keep practicing. ':'Your prediction was right. ')+lab.options[trial.correct]+'. ';
+        status.innerHTML=`<strong>${feedback}${trial.tonic} outside · ${trial.outcome}.</strong> ${missed?trial.steps[0]+' ':''}${trial.result}`;
         history[id].push(trial);
         record();
       });
@@ -262,7 +263,7 @@ function mountTest(root,id,practice){
       });
       root.querySelector('.meter div').style.width=100*(index+1)/questions.length+'%';
       feedback.hidden=false;
-      feedback.innerHTML=`<strong>${correct?'Correct!':'Correct answer · '+q.answer}</strong>${q.explanation}`;
+      feedback.innerHTML=`<strong>${correct?'Correct!':'Keep practicing · '+q.answer}</strong>${q.explanation}`;
       model.runTrial(trial,()=>{});
       check.textContent=index+1===questions.length?'See results':'Next question';
       check.onclick=()=>++index===questions.length?finish():showQuestion();

@@ -8,25 +8,32 @@ import { moleculeIds, molecules, moleculeColor } from './molecules.js';
 import { offerDepth } from './depth.js';
 import { showDiagram } from './diagrams.js';
 import { steps } from './processes.js';
+import { compareCells, buildCell } from './activities.js';
 
 export function open(root, options) {
   let type=options.type==='plant'?'plant':'animal';
-  let mode=options.id==='diagram'?'diagram':'model',dispose;
+  let mode=['diagram','build'].includes(options.id)?options.id:'model',dispose;
+  let comparing=options.type==='compare';
+  const builds={};
   root.innerHTML=`<div class="line explorer-controls">
-      <div class="segment" role="group" aria-label="Cell type"><button data-type="animal">Animal cell</button><button data-type="plant">Plant cell</button></div>
-      <div class="segment" role="group" aria-label="View"><button data-view="model">3D model</button><button data-view="diagram">Labeled diagram</button></div>
+      <div class="segment" role="group" aria-label="Cell type"><button data-type="animal">Animal cell</button><button data-type="compare">Compare cells</button><button data-type="plant">Plant cell</button></div>
+      <div class="segment" role="group" aria-label="View"><button data-view="model">3D model</button><button data-view="diagram">Labeled diagram</button><button data-view="build">Build a cell</button></div>
     </div><div class="exploration"></div>`;
   const content=root.querySelector('.exploration');
   const controls=root.querySelectorAll('.explorer-controls button');
   function display(id) {
     dispose?.();
-    controls.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.type===type||btn.dataset.view===mode));
-    dispose=mode==='model'?showCell(content,type,id):showDiagram(content,type);
+    controls.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.type===(comparing?'compare':type)||btn.dataset.view===mode));
+    root.querySelector('[data-view]').parentElement.hidden=comparing;
+    dispose=comparing?compareCells(content):mode==='build'?buildCell(content,type,builds):
+      mode==='model'?showCell(content,type,id):showDiagram(content,type);
   }
   controls.forEach(btn=>btn.onclick=()=>{
-    type=btn.dataset.type||type;
+    if(btn.getAttribute('aria-pressed')==='true')return;
+    comparing=btn.dataset.type==='compare';
+    if(!comparing)type=btn.dataset.type||type;
     mode=btn.dataset.view||mode;
-    history.replaceState(null,'',`#explore/${type}${mode==='diagram'?'/diagram':''}`);
+    history.replaceState(null,'',comparing?'#explore/compare':`#explore/${type}${mode==='model'?'':'/'+mode}`);
     display();
   });
   display(options.id);

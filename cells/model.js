@@ -23,7 +23,7 @@ const colors = {
 export const colorFor = id => colors[id] || (nuclear[id]?'#9c6edd':'#4da6bc');
 
 // Keep the same controls and markers usable on devices without WebGL.
-function flatScene(canvas,type,blueprint) {
+function flatScene(canvas,type,blueprint,assembly) {
   const ctx=canvas.getContext('2d');
   const parts=blueprint?Object.fromEntries(Object.keys(blueprint.parts).map((id,i,list)=>{
     const cols=Math.min(4, Math.ceil(Math.sqrt(list.length*1.3)));
@@ -80,9 +80,11 @@ function flatScene(canvas,type,blueprint) {
     ctx.save();
     ctx.lineWidth=.19;ctx.strokeStyle='#3294ae';ctx.fillStyle=type==='plant'?'#cdeba6':'#b0edf8';
     ctx.beginPath();
+    if(assembly&&!assembly.has(type==='plant'?'wall':'membrane'))ctx.setLineDash([.18,.12]);
     if(type==='plant'){
-      ctx.strokeStyle='#86be45';ctx.lineWidth=.34;
+      ctx.strokeStyle=assembly&&!assembly.has('wall')?'#b4eaff':'#86be45';ctx.lineWidth=assembly&&!assembly.has('wall')?.06:.34;
       ctx.strokeRect(-4.85,-3.2,9.7,6.4);
+      ctx.setLineDash([]);
       ctx.strokeStyle='#3294ae';ctx.lineWidth=.15;ctx.fillStyle='#d7efa4';
       if(stress)ctx.scale(stress.width,stress.height);
       ctx.rect(-4.63,-3.02,9.26,6.04);
@@ -94,7 +96,9 @@ function flatScene(canvas,type,blueprint) {
         ctx.lineTo(4.8*width*r*Math.cos(a),3.5*height*r*Math.sin(a));
       }
     }else ctx.ellipse(0,0,4.8,3.5,0,0,2*Math.PI);
-    ctx.fill();ctx.stroke();
+    if(!assembly||assembly.has('cytoplasm'))ctx.fill();
+    if(!assembly||assembly.has('membrane')||type==='animal')ctx.stroke();
+    ctx.setLineDash([]);
     if(stress&&type==='animal'){
       if(stress.tear)for(let i=0;i<27;i++){
         ctx.fillStyle=i%2?'#50e1e5':'#ffc141';
@@ -105,7 +109,7 @@ function flatScene(canvas,type,blueprint) {
       ctx.scale(stress.contents,stress.contents);
     }
     for(const [id,[x,y]] of Object.entries(parts)){
-      if(['wall','membrane','cytoplasm'].includes(id)||!pictures[id].naturalWidth)continue;
+      if((assembly&&!assembly.has(id))||['wall','membrane','cytoplasm'].includes(id)||!pictures[id].naturalWidth)continue;
       const r=blueprint ? .99 : id==='nucleus'?1.42:id==='vacuole'&&type==='plant'?2.38*(stress?.vacuole??1):.9;
       ctx.drawImage(pictures[id],x-r*1.45,-y-r,r*2.9,r*2);
     }
@@ -130,7 +134,7 @@ const captions = {
 };
 
 // Explorer uses names. Questions supply anonymous markers instead.
-export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,blueprint,experiment}) {
+export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,blueprint,experiment,compact=false,assembly}) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lab=!!experiment;
   const waterLab=experiment==='osmosis'||experiment==='extremes';
@@ -139,7 +143,7 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
   const fit=experiment==='extremes'?.77:waterLab?.9:1;
   const pitch=waterLab?-.12:-.18;
   const state={panX:0,panY:0,w:1,h:1,scale:1,t:0,yaw:0,pitch,waterLab,zoom:1,focus:null};
-  let moving=false,active=initial, showLabels=!lab, paused=reduced, last=0, frame, overlayOpen=false;
+  let moving=false,active=initial, showLabels=!lab&&!compact&&!assembly, paused=reduced, last=0, frame, overlayOpen=false;
   host.classList.toggle('plant',type==='plant');
   host.innerHTML=`<canvas tabindex="0" aria-label="${blueprint?.name||type+' cell'} model. Use arrow keys to rotate, plus and minus to zoom."></canvas>
     <svg aria-hidden="true" class="leaders"></svg><div class="model-markers"></div>
@@ -158,12 +162,12 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
       </div>
     </div>`;
   let canvas=host.querySelector('canvas'), view;
-  try { view=scene(canvas,type,blueprint); }
+  try { view=scene(canvas,type,blueprint,assembly); }
   catch (error) {
     console.warn('Using the 2D cell diagram.',error.message);
     const replaced=canvas.cloneNode();
     canvas.replaceWith(replaced);canvas=replaced;
-    view=flatScene(canvas,type,blueprint);
+    view=flatScene(canvas,type,blueprint,assembly);
     if(!lab)host.querySelector('[data-action=pause]').hidden=true;
     host.insertAdjacentHTML('beforeend','<span class="fallback-tag">2D diagram</span>');
     paused=true;
@@ -225,7 +229,7 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
       }
     }
     const labelsVisible=!action && !dive && showLabels && (w>=510 || !!pins);
-    if(!pins)button('labels').hidden=w<510 || !!action || !!dive;
+    if(!pins)button('labels').hidden=!!assembly || compact || w<510 || !!action || !!dive;
     for(const {button,path,point,id,right} of markerNodes) {
       const [u,v]=view.project(id);
       const x=w*u,y=h*v;
@@ -256,7 +260,8 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
   }
   function resize() {
     state.w=host.clientWidth;state.h=host.clientHeight;
-    state.scale=fit*Math.min(state.w/(pins?11.6:state.w>=510?13.35:10.95),(state.h-90)/8.1);
+    const margin=compact&&!overlayOpen?38:90;
+    state.scale=fit*Math.min(state.w/(compact||assembly||pins?11.6:state.w>=510?13.35:10.95),(state.h-margin)/8.1);
     view.resize(state.w,state.h);render();
   }
   const observer=new ResizeObserver(resize);

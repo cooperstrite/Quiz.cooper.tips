@@ -2,6 +2,7 @@
 @import url("./diagrams.css");
 @import url("./practice.css");
 @import url("./experiments.css");
+@import url("./study.css");
 
 .unit {
   width: min(1160px,92%);
