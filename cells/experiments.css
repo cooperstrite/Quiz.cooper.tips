@@ -1,4 +1,22 @@
-.lab-switch.segment { margin-bottom:18px; border:1px solid var(--line); }
+.lab-toolbar { margin-bottom:18px; flex-wrap:wrap; }
+.lab-toolbar .segment { border:1px solid var(--line); }
+.concentrations { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-weight:660; }
+.concentrations>div { grid-column:1/-1; margin-top:6px; }
+.concentrations span { border-radius:12px; background:var(--wash); padding:10px; text-align:center; font-size:.88rem; }
+.concentrations strong { display:block; font-size:1.38rem; line-height:1.35; }
+.concentrations small { font-size:.88rem; display:block; margin-top:2px; }
+.concentrations .inside { background:var(--soft); color:var(--brand); box-shadow:inset 0 0 0 2px var(--tint); }
+.lab-test .status { flex-wrap:wrap; }
+.lab-test .meter { margin:12px 0 18px; }
+.lab-test .lab-controls { gap:12px; }
+.lab-test .observation { margin-top:0; font-size:.95rem; }
+.lab-test fieldset:disabled .prediction { opacity:1; }
+.lab .prediction.right { color:var(--green); background:var(--green-tint); border-color:var(--green); }
+.lab .prediction.wrong { color:var(--red); background:var(--red-tint); border-color:var(--red); }
+.lab-results .line { justify-content:start; margin-top:18px; flex-wrap:wrap; }
+.review-trial { border-top:1px solid var(--line); margin-top:20px; padding-top:18px; }
+.review-trial strong { display:block; color:var(--green); margin-top:8px; }
+.lab .review-trial h3 { margin:5px 0; font-size:1.1rem; }
 .experiment h2 { margin:6px 0 10px; }
 .lab-workspace,.lab-notes { display:grid; gap:24px; }
 .lab-workspace { grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); margin-top:24px; }
@@ -8,7 +26,6 @@
 .lab .lab-controls h3 { font-size:1.1rem; margin:8px 0 4px; }
 .slider span { display:flex; justify-content:space-between; gap:10px; font-weight:620; }
 .slider { margin-top:10px; }
-.slider output { color:var(--brand); }
 .slider input { margin:6px 0 0; display:block; width:100%; accent-color:var(--button); }
 .prediction { text-align:left; padding:10px 13px; border:1px solid var(--line); border-radius:12px; font-weight:580; }
 .prediction[aria-pressed=true] { background:var(--soft); color:var(--brand); border-color:var(--brand); }
@@ -31,14 +48,10 @@
   .history :is(th,td) { font-size:.81rem; padding:7px; }
 }
 
-.unit .panel.optional-lab { padding:15px 20px; margin-bottom:16px; background:var(--soft); border-color:var(--tint); font-size:.94rem; }
-.optional-lab strong { margin-right:.5em; color:var(--brand); }
-@media(max-width:730px) { .optional-lab strong { display:block; margin-bottom:4px; } }
-
-.scenarios { display:grid; grid-template-columns:1fr; gap:8px; }
-.scenarios button { text-align:left; border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
+.scenarios { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.scenarios button { text-align:center; border:1px solid var(--line); border-radius:12px; padding:10px 4px; font-size:.9rem; line-height:1.25; }
 .scenarios button[aria-pressed=true] { color:var(--brand); background:var(--soft); border-color:var(--brand); }
-.scenarios button span { display:block; font-size:.88rem; color:var(--muted); margin-top:2px; }
+.scenarios button span { display:block; font-size:.79rem; color:var(--muted); margin-top:5px; }
 .lab-controls .segment { width:100%; }
 .lab-model.lost-function canvas { filter:saturate(.27) brightness(.81); }
 .try-extremes { margin-top:14px; }
@@ -47,13 +60,16 @@
 .water-guide p { margin-top:9px; font-size:.95rem; }
 .water-guide strong { color:var(--ink); }
 .lab .observation strong { display:block; margin-bottom:5px; color:var(--brand); }
+@media(max-width:775px) {
+  .lab-toolbar .segment { width:100%; }
+  .lab-toolbar .segment button { flex:1; min-height:42px; }
+}
 @media(max-width:650px) {
-  .lab-switch.segment { width:100%; }
-  .lab-switch.segment button { font-size:.79rem; min-height:45px; padding:6px; }
   .water-guide { grid-template-columns:1fr; gap:15px; }
   .lab-controls .line { flex-wrap:wrap; }
 }
 @media(max-width:375px) {
-  .lab-switch.segment { flex-wrap:wrap; }
-  .lab-switch.segment button { font-size:.75rem; min-height:38px; }
+  .concentrations span { padding:9px 4px; font-size:.78rem; }
+  .scenarios button { font-size:.81rem; }
+  .scenarios button span { font-size:.69rem; }
 }

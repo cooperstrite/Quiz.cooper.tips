@@ -1,87 +1,96 @@
 import { mountModel, motionGuide } from './model.js';
 import { icon } from './widgets.js';
-import { osmosisTrial } from './osmosis.js';
+import { insideConcentration, outsideLevels, tonicity } from './osmosis.js';
+import { directions, simulate, makeLabTest } from './lab-trials.js';
 import { photo } from './photos.js';
 
+export { simulate };
+
+const osmosisIntro='Compare dissolved particles in equal volumes of liquid. Water can cross the membrane, but the particles can’t. Both sides start at equal pressure.';
 const labs={
   osmosis:{
-    name:'Osmosis',question:'Which way will more water move?',
-    intro:'The cell starts with 5 units of dissolved particles per volume. Change the concentration outside. The particles cannot cross the membrane, but water can. Both sides start at equal pressure.',
-    sliders:[['outside','Outside concentration',1,9,2,1]],
-    options:['Into the cell','Equal both ways','Out of the cell'],
+    name:'Osmosis',question:'Which way will more water move at first?',
+    intro:osmosisIntro,
+    options:directions,
     goal:'Compare a plant and animal cell at the same concentration. What keeps the plant cell from expanding as much?',
   },
   extremes:{
     name:'Water extremes',question:'What happens when a cell gains or loses too much water?',
-    intro:'Choose a cell and a solution. A brief exposure ends when the original solution returns. A prolonged exposure shows one possible result of severe stress.',
-    sliders:[],options:[],
+    intro:'Compare a dilute or concentrated solution with a balanced one. Only water can cross in this model. A brief exposure ends when the original solution returns.',
+    options:[],
     goal:'Try the same solution on a plant cell. What changes when the membrane has a wall around it?',
-  },
-  photosynthesis:{
-    name:'Photosynthesis',question:'How fast will the plant release oxygen?',
-    intro:'Compare a leaf with one receiving 50% light and 50% carbon dioxide supply. Water is plentiful and temperature stays constant. Change one setting at a time to see what limits the rate.',
-    sliders:[['light','Light intensity',0,100,80,10],['carbon','CO₂ supply',0,100,60,10]],
-    options:['More than the comparison plant','Same amount','Less than the comparison plant'],
-    goal:'Keep the carbon dioxide supply low and increase the light. Why does the rate stop increasing?',
   },
 };
 
-export function simulate(id,type,values){
-  if(id==='osmosis'||id==='extremes')return osmosisTrial(type,values,id==='extremes');
-  const {light,carbon}=values;
-  // A deliberately simplified limiting-factor model for comparing trials.
-  const rate=Math.min(light,carbon);
-  const limiting=light===carbon?'Both resources are equally available.':
-    light<carbon?'Available light limits the rate.':'Available carbon dioxide limits the rate.';
-  const result=`${limiting} Splitting water releases oxygen. Carbon dioxide supplies carbon for sugars. This model uses the lower setting as a simple estimate of the sustained rate of photosynthesis.`;
-  return {id,light,carbon,rate,correct:rate>50?0:rate<50?2:1,conditions:`Light ${light}% · CO₂ ${carbon}%`,
-    outcome:`Oxygen ${rate} / 100`,result,
-    steps:[light?'Yellow rays show light reaching the chloroplast.':'Without light, the chloroplast cannot capture energy for photosynthesis.',
-      rate?'Splitting water releases oxygen. Look for red pairs leaving the chloroplast.':'With a missing input, photosynthesis cannot keep going in this model.',
-      `The oxygen production rate is ${rate} out of 100. The comparison rate is 50.`]};
+function concentrations(outside){
+  return `<div>Starting concentrations</div>
+    <span class="inside">Inside the cell<strong>${insideConcentration} units</strong>
+      <small>${tonicity(insideConcentration,outside)}</small></span>
+    <span>Outside the cell<strong data-outside>${outside} ${outside===1?'unit':'units'}</strong>
+      <small>${tonicity(outside,insideConcentration)}</small></span>`;
 }
 
-export function open(root,{type: initial}) {
-  const history={osmosis:[],extremes:[],photosynthesis:[]};
-  let model,id,type;
-  root.innerHTML=`<aside class="panel optional-lab"><strong>🌶️ Optional experiments</strong> These activities are extra practice. You can skip them without affecting your quiz scores.</aside>
-    <div class="segment lab-switch" aria-label="Virtual experiments">
-    ${Object.entries(labs).map(([key,lab])=>`<button data-lab="${key}">${lab.name}</button>`).join('')}</div>
-    <div class="lab"></div>${motionGuide}`;
+export function open(root,{type:initial,id:mode}) {
+  const history={osmosis:[],extremes:[]};
+  if(initial&&!Object.hasOwn(labs,initial)){
+    initial='osmosis';
+    mode='practice';
+    window.history.replaceState(null,'','#experiments/osmosis');
+  }
+  let model,id,type='animal',testing=mode==='test';
+  root.innerHTML=`<div class="line lab-toolbar">
+    <div class="segment lab-switch" role="group" aria-label="Virtual experiments">
+      ${Object.entries(labs).map(([key,lab])=>`<button data-lab="${key}">${lab.name}</button>`).join('')}
+    </div>
+    <div class="segment lab-mode" role="group" aria-label="Experiment mode">
+      <button data-mode="practice">Practice</button><button data-mode="test">Test me</button>
+    </div>
+  </div>
+  <div class="lab"></div>${motionGuide}`;
   const body=root.querySelector('.lab');
   const tabs=root.querySelectorAll('[data-lab]');
-  function switchLab(key){
-    window.history.replaceState(null,'','#experiments/'+key);
-    load(key,id==='photosynthesis'?undefined:type);
+  const modes=root.querySelectorAll('[data-mode]');
+  function switchLab(key,test=testing){
+    if(key===id&&test===testing)return;
+    testing=test;
+    window.history.replaceState(null,'','#experiments/'+key+(testing?'/test':''));
+    load(key);
   }
   tabs.forEach(b=>b.onclick=()=>switchLab(b.dataset.lab));
-  function load(key,selectedType){
+  modes.forEach(b=>b.onclick=()=>switchLab(id,b.dataset.mode==='test'));
+  function load(key){
     model?.destroy();
     id=key;
-    const extreme=id==='extremes',water=id!=='photosynthesis';
-    type=water?selectedType||'animal':'plant';
+    const extreme=id==='extremes';
     const lab=labs[id];
     tabs.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.lab===id));
+    modes.forEach(btn=>btn.setAttribute('aria-pressed',(btn.dataset.mode==='test')===testing));
+    if(testing){
+      model=mountTest(body,id,()=>switchLab(id,false));
+      return;
+    }
     body.innerHTML=`<section class="panel experiment">
-      <div class="small-label">Virtual experiment · ${lab.name}</div>
+      <div class="small-label">${lab.name} · Practice</div>
       <h2>${lab.question}</h2><p>${lab.intro}</p>
       <div class="lab-workspace">
         <div class="model lab-model"></div>
         <div class="lab-controls">
           <fieldset>
-            ${water?`<div class="segment" aria-label="Cell type" role="group"><button data-cell="animal">Animal cell</button><button data-cell="plant">Plant cell</button></div>`:''}
-            ${lab.sliders.map(([name,title,min,max,value,step])=>`<label class="slider"><span>${title}<output></output></span>
-              <input type="range" name="${name}" min="${min}" max="${max}" value="${value}" step="${step}"></label>`).join('')}
+            <div class="segment" aria-label="Cell type" role="group"><button data-cell="animal">Animal cell</button><button data-cell="plant">Plant cell</button></div>
+            <div class="concentrations" aria-live="polite" aria-atomic="true"></div>
             ${extreme?`<h3>Water movement</h3>
               <div class="scenarios">
-                <button data-flow="in" aria-pressed="true"><strong>Too much water</strong><span>Very dilute solution · Hypotonic</span></button>
-                <button data-flow="out" aria-pressed="false"><strong>Too little water</strong><span>Very concentrated solution · Hypertonic</span></button>
+                <button data-flow="in" aria-pressed="true"><strong>Too much water</strong><span>Very dilute</span></button>
+                <button data-flow="equal" aria-pressed="false"><strong>Balanced</strong><span>Isotonic</span></button>
+                <button data-flow="out" aria-pressed="false"><strong>Too little water</strong><span>Concentrated</span></button>
               </div>
               <h3>Exposure</h3>
               <div class="segment exposure" aria-label="Exposure" role="group">
                 <button data-exposure="brief" aria-pressed="false">Brief</button>
                 <button data-exposure="prolonged" aria-pressed="true">Prolonged</button>
-              </div>`:'<h3>Make a prediction</h3>'}
+              </div>`:`<label class="slider"><span>Outside concentration</span>
+                <input type="range" name="outside" min="${outsideLevels.in}" max="${outsideLevels.out}" value="2"></label>
+              <h3>Make a prediction</h3>`}
             ${lab.options.map((option,i)=>`<button class="prediction" data-prediction="${i}" aria-pressed="false">${option}</button>`).join('')}
           </fieldset>
           <div class="line"><button class="btn secondary restart">Reset</button>
@@ -90,8 +99,8 @@ export function open(root,{type: initial}) {
       </div>
       <div class="observation" role="status">Choose your prediction, then run the trial.</div>
       ${id==='osmosis'?'<button class="text-link try-extremes">See what happens at the extremes →</button>':''}
-      <p class="scale-note">${extreme?'These examples show possible outcomes. Survival depends on the cell, its surroundings and exposure time. A faded cell represents loss of function.':'This simulation uses relative units and exaggerated changes for comparison. Real cells vary.'}</p>
-      ${water?'':'<p class="scale-note molecule-guide">Yellow rays show light. Blue clusters represent water, red–gray–red groups represent CO₂ and red pairs represent oxygen. The symbols show trends, so their numbers do not balance a chemical equation.</p>'}
+      <p class="scale-note">Each side is compared with the other at the start. <strong>Hypertonic</strong> means more trapped particles per volume, <strong>hypotonic</strong> means fewer and <strong>isotonic</strong> means equal amounts.</p>
+      <p class="scale-note">${extreme?'The numbers are relative units. Survival depends on the cell, its surroundings and exposure time. A faded cell represents loss of function.':'This simulation uses relative units and exaggerated changes for comparison. Real cells vary.'}</p>
       ${extreme?`<div class="water-guide">
         <div><h3>Too much water</h3><p><strong>Animal</strong> · In a very dilute solution, water enters faster than it leaves. If the membrane bursts, the cell dies. This is <strong>cytolysis</strong>.</p>
           <p><strong>Plant</strong> · The vacuole fills. Pressure against the wall, called <strong>turgor pressure</strong>, helps the plant stay upright.</p></div>
@@ -100,26 +109,25 @@ export function open(root,{type: initial}) {
       </div>`:''}
     </section>
     <section class="panel lab-notes">
-      <div>${photo(water?'osmosis':id,water?'Osmosis':lab.name)}<a class="text-link" href="#vocabulary/${water?'osmosis':id}">Study ${water?'osmosis':lab.name.toLowerCase()} →</a></div>
+      <div>${photo('osmosis','Osmosis')}<a class="text-link" href="#vocabulary/osmosis">Study osmosis →</a></div>
       <div><h2>Trial notes</h2><p>${lab.goal}</p><div class="history"></div></div>
     </section>
     <details class="sources"><summary>Science references</summary>
-      ${water?`<a href="https://openstax.org/books/biology-2e/pages/5-2-passive-transport">OpenStax · Osmosis and tonicity</a>
+      <a href="https://openstax.org/books/biology-2e/pages/5-2-passive-transport">OpenStax · Osmosis and tonicity</a>
+      <a href="https://histology.oit.duke.edu/MBS/Videos/Phys/Phys%201.3%20Homeo%20Transporters/Phys%201.3%20and%201.4%20Homeo%20Transporters%20and%20Sol%20Water%20NOTES.pdf#page=5">Duke University · Comparing the cell and its solution</a>
       <a href="https://www.ncbi.nlm.nih.gov/books/NBK557609/">NCBI Bookshelf · Cytolysis and water movement</a>
       <a href="https://pressbooks.hcfl.edu/Bio1LabManual/chapter/chapter-5-diffusion-and-osmosis/">Hillsborough College · Crenation in red blood cells</a>
       <a href="https://journals.physiology.org/doi/full/10.1152/physrev.00056.2006">Physiological Reviews · How cells respond to water loss</a>
-      <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4844282/">Plasmolysis and recovery</a>`:
-      `<a href="https://openstax.org/books/biology-2e/pages/8-2-the-light-dependent-reactions-of-photosynthesis">OpenStax · Light reactions</a>
-      <a href="https://openstax.org/books/biology-2e/pages/8-3-using-light-energy-to-make-organic-molecules">OpenStax · Making sugars</a>
-      <a href="https://www.monash.edu/student-academic-success/biology/photosynthesis/factors-affecting-photosynthesis">Monash University · Factors affecting photosynthesis</a>`}
+      <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4844282/">Plasmolysis and recovery</a>
     </details>`;
     const host=body.querySelector('.model');
     const status=body.querySelector('.observation');
     const predictions=body.querySelectorAll('.prediction');
     const settings=body.querySelector('fieldset');
     const run=body.querySelector('.run');
-    const sliders=body.querySelectorAll('input');
+    const slider=body.querySelector('input[name=outside]');
     const cells=body.querySelectorAll('[data-cell]');
+    const flow=()=>body.querySelector('[data-flow][aria-pressed=true]').dataset.flow;
     let guess;
     if(id==='osmosis')body.querySelector('.try-extremes').onclick=()=>{switchLab('extremes');body.scrollIntoView({block:'start'});};
     for(const key of ['flow','exposure']){
@@ -137,6 +145,9 @@ export function open(root,{type: initial}) {
     }
     function reset(){
       guess=undefined;
+      const outside=extreme?outsideLevels[flow()]:Number(slider.value);
+      body.querySelector('.concentrations').innerHTML=concentrations(outside);
+      slider?.setAttribute('aria-valuetext',`${outside} ${outside===1?'unit':'units'}, ${tonicity(outside,insideConcentration)}`);
       run.disabled=!extreme;
       run.innerHTML=icon('play')+' Run trial';
       settings.disabled=false;
@@ -153,11 +164,7 @@ export function open(root,{type: initial}) {
       reset();
     }
     cells.forEach(btn=>btn.onclick=()=>loadModel(btn.dataset.cell));
-    sliders.forEach(input=>{
-      const display=()=>input.parentElement.querySelector('output').value=input.value+(id==='osmosis'?'':'%');
-      input.oninput=()=>{display();reset();};
-      display();
-    });
+    if(slider)slider.oninput=reset;
     predictions.forEach(btn=>btn.onclick=()=>{
       model.stop();
       guess=Number(btn.dataset.prediction);
@@ -168,9 +175,9 @@ export function open(root,{type: initial}) {
     body.querySelector('.restart').onclick=reset;
     run.onclick=()=>{
       const values=extreme?{
-        flow:body.querySelector('[data-flow][aria-pressed=true]').dataset.flow,
+        flow:flow(),
         exposure:body.querySelector('[data-exposure][aria-pressed=true]').dataset.exposure,
-      }:Object.fromEntries([...sliders].map(input=>[input.name,Number(input.value)]));
+      }:{outside:Number(slider.value)};
       const trial=simulate(id,type,values);
       settings.disabled=true;run.disabled=true;
       run.textContent='Running…';
@@ -179,7 +186,7 @@ export function open(root,{type: initial}) {
         settings.disabled=false;
         run.textContent='Run again';run.disabled=false;
         const feedback=extreme?'':(guess===trial.correct?'Your prediction was right. ':'Check your prediction. ')+lab.options[trial.correct]+'. ';
-        status.innerHTML=`<strong>${feedback}${water?trial.tonic+' · '+trial.outcome:trial.outcome}.</strong> ${trial.result}`;
+        status.innerHTML=`<strong>${feedback}${trial.tonic} outside · ${trial.outcome}.</strong> ${trial.result}`;
         history[id].push(trial);
         record();
       });
@@ -188,6 +195,100 @@ export function open(root,{type: initial}) {
     loadModel(type);
     record();
   }
-  load(Object.hasOwn(labs,initial)?initial:'osmosis');
+  load(initial||'osmosis');
   return ()=>model?.destroy();
+}
+
+function mountTest(root,id,practice){
+  const name=labs[id].name;
+  let questions,index,misses,model,type;
+  const destroy=()=>{model?.destroy();model=null;type=null;};
+  function begin(){
+    questions=makeLabTest(id);
+    index=0;
+    misses=[];
+    root.innerHTML=`<section class="panel experiment lab-test">
+      <div class="line status"><div class="small-label">${name} · Test me</div><span></span></div>
+      <div class="meter"><div></div></div>
+      <h2 tabindex="-1"></h2><p class="setup"></p>
+      <div class="lab-workspace">
+        <div class="model lab-model"></div>
+        <div class="lab-controls"></div>
+      </div>
+      <p class="scale-note">This test has its own score. It won’t change your regular quiz score.</p>
+    </section>`;
+    showQuestion();
+  }
+  function showQuestion(){
+    const q=questions[index],trial=q.trial;
+    const setup=id==='osmosis'?osmosisIntro:
+      `${trial.brief?'Brief':'Prolonged'} exposure · Water can cross the membrane, but dissolved particles can’t.`;
+    const heading=root.querySelector('h2');
+    heading.textContent=q.prompt;
+    root.querySelector('.status span').textContent=`Question ${index+1} of ${questions.length}`;
+    root.querySelector('.meter div').style.width=100*index/questions.length+'%';
+    root.querySelector('.setup').textContent=`${trial.plant?'Plant':'Animal'} cell · ${setup}`;
+    const controls=root.querySelector('.lab-controls');
+    controls.innerHTML=`<div class="concentrations">${concentrations(trial.outside)}</div>
+      <fieldset aria-label="Choose your answer">
+        ${q.options.map(option=>`<button class="prediction" aria-pressed="false">${option}</button>`).join('')}
+      </fieldset>
+      <div class="observation" role="status" hidden></div>
+      <button class="btn primary check" disabled>Check answer</button>`;
+    if(type!==q.type){
+      destroy();
+      type=q.type;
+      model=mountModel(root.querySelector('.model'),{type,experiment:id,onPick:part=>model.select(part,2)});
+    }else{
+      model.stop();
+      model.reset();
+    }
+    const feedback=controls.querySelector('.observation');
+    const check=controls.querySelector('.check');
+    const answers=controls.querySelectorAll('.prediction');
+    let chosen;
+    answers.forEach((button,i)=>button.onclick=()=>{
+      chosen=q.options[i];
+      answers.forEach(b=>b.setAttribute('aria-pressed',b===button));
+      check.disabled=false;
+    });
+    check.onclick=()=>{
+      controls.querySelector('fieldset').disabled=true;
+      const correct=chosen===q.answer;
+      if(!correct)misses.push({q,chosen});
+      answers.forEach((b,i)=>{
+        if(q.options[i]===q.answer)b.classList.add('right');
+        else if(q.options[i]===chosen)b.classList.add('wrong');
+      });
+      root.querySelector('.meter div').style.width=100*(index+1)/questions.length+'%';
+      feedback.hidden=false;
+      feedback.innerHTML=`<strong>${correct?'Correct!':'Correct answer · '+q.answer}</strong>${q.explanation}`;
+      model.runTrial(trial,()=>{});
+      check.textContent=index+1===questions.length?'See results':'Next question';
+      check.onclick=()=>++index===questions.length?finish():showQuestion();
+      if(check.getBoundingClientRect().bottom>window.innerHeight)check.scrollIntoView({block:'nearest'});
+    };
+    if(index>0){
+      heading.focus({preventScroll:true});
+      if(heading.getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
+    }
+  }
+  function finish(){
+    destroy();
+    root.innerHTML=`<section class="panel experiment lab-results">
+      <div class="small-label">${name} · Test results</div>
+      <h2 tabindex="-1">${questions.length-misses.length} of ${questions.length} correct</h2>
+      <p>This score is just for this test. Your regular quiz score stays the same.</p>
+      <div class="line"><button class="btn secondary practice">Back to practice</button>
+        <button class="btn primary retry">Try again</button></div>
+      ${misses.map(({q,chosen})=>`<div class="review-trial"><p>${q.trial.conditions}</p>
+        <h3>${q.prompt}</h3><p>You chose “${chosen}”.</p><strong>${q.answer}</strong>
+        <p>${q.explanation}</p></div>`).join('')}
+    </section>`;
+    root.querySelector('.practice').onclick=practice;
+    root.querySelector('.retry').onclick=begin;
+    root.querySelector('h2').focus();
+  }
+  begin();
+  return {destroy};
 }

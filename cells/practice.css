@@ -41,6 +41,13 @@
 .options b,.matching b { width:28px; height:28px; display:grid; place-items:center; flex:none; border-radius:8px; background:var(--wash); }
 .options button:hover:enabled,.matching button:hover:enabled { border-color:var(--brand); }
 .written { width:100%; }
+.answer-label { display:block; margin-bottom:7px; font-weight:650; }
+.spelling:not(:empty) { display:block; margin-top:7px; font-weight:650; font-size:.95rem; padding:9px 12px; border-radius:10px; }
+.typed-match { display:grid; grid-template-columns:1.3fr 1fr; gap:24px; align-items:start; border-top:1px solid var(--line); padding:16px 0; }
+.typed-match label { display:flex; gap:12px; align-items:baseline; font-weight:540; line-height:1.42; }
+.typed-match b { min-width:28px; text-align:center; padding:4px; background:var(--soft); color:var(--brand); border-radius:8px; font-size:.9rem; }
+.typed-match>div { min-width:0; }
+.unit .written:read-only { background:var(--wash); }
 .answer-area>strong { display:block; margin-top:12px; }
 .word-bank { padding:16px 18px; border-radius:15px; margin-top:16px; background:var(--wash); }
 .word-bank h3 { font-size:1.03rem; }
@@ -75,6 +82,7 @@
 .review-item { border-top:1px solid var(--line); margin-top:18px; padding-top:18px; }
 .review-item p { margin-top:6px; }
 @media (max-width:800px) {
+  .typed-match { grid-template-columns:100%; gap:10px; }
   .question-grid.visual { grid-template-columns:100%; gap:15px; }
   .visual .micrograph { width:100%; max-width:320px; height:auto; aspect-ratio:1; }
   .visual .model { height:345px; }

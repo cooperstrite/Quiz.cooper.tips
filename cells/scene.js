@@ -3,7 +3,7 @@ import { createProcesses } from './processes.js';
 import { addMolecules } from './molecules.js';
 import { surfaceFactory, patch } from './surfaces.js';
 import * as T from './vendor/three.module.min.js';
-import { layout, nuclear } from './layout.js';
+import { layout, nuclear, mitochondrialBend as bend, stackProfile, smoothProfile } from './layout.js';
 
 const v = (x,y,z=0) => new T.Vector3(x,y,z);
 const tau = 2*Math.PI;
@@ -231,7 +231,6 @@ export function build(type, blueprint, detailed=false) {
     const obj=group(root,pos,'mitochondria');
     obj.rotation.z=angle;obj.scale.setScalar(scale);
     shadow(obj,0,0,-.4,1.26,.68);
-    const bend=x=>.136*Math.cos(3*x+.68);
     const point=(t,s,h)=>{
       const x=.94*s*Math.cos(t), y=.453*s*Math.sin(t);
       return [x,y+bend(x),h-.06*x*x];
@@ -310,12 +309,11 @@ export function build(type, blueprint, detailed=false) {
 
   function foldStack(parent, count, rough) {
     for (let i=0;i<count;i++) {
-      const w=(rough?1.27:.89)-.04*Math.abs(i-2);
       const point=(s,f)=>{
-        const x=(2*s-1)*w, y=(i-count*.5)*.2;
+        const [x,y]=stackProfile(rough,i,s);
         const ripple=.045*Math.sin(x*7+i*.72+f*4)+.025*Math.cos(f*11+x*5);
-        const edge=Math.pow(Math.abs(x/w),3);
-        return [x*(1+.033*Math.sin(f*10+i)),y+(rough?-.47:.37)*x*x+.08*f+ripple,
+        const edge=Math.pow(Math.abs(2*s-1),3);
+        return [x*(1+.033*Math.sin(f*10+i)),y+.08*f+ripple,
           f*.62-.29+.16*Math.cos(x*3)+.11*edge+.04*Math.sin(7*x+i)];
       };
       const color=rough?(i%2?0x346ccb:0x315bb0):(i%2?0xd1386b:0xf85a86);
@@ -351,7 +349,7 @@ export function build(type, blueprint, detailed=false) {
   if(plant) smooth.scale.setScalar(.72);
   for(let i=0;i<5;i++){
     const y=(i-2)*.21;
-    const path=Array.from({length:12},(_,j)=>[-.9+j*.15,y+.115*Math.sin(.89*j+i*.51),.12+.16*Math.sin(i+j*.98)]);
+    const path=Array.from({length:12},(_,j)=>[...smoothProfile(i,j/11),.12+.16*Math.sin(i+j*.98)]);
     tube(smooth,path,.077,i%2?0x1eb196:0x098a83);
     if(i<4)for(let j=2;j<=10;j+=4){
       const [x,h,z]=path[j];
@@ -366,11 +364,12 @@ export function build(type, blueprint, detailed=false) {
     [[-1.63,1.41,.16],[-1.95,1.08,.16],[-2.38,.88,.2],[-2.72,.62,.07],[-3.04,.37,.05]];
   tube(bridges,path,.063,0x2298a3);
   tube(bridges,path.map(([x,y,z],i)=>[x-.09*Math.sin(i),y-.14,z-.14]),.045,0x187594);
-  const ribosomes=group(root,parts.ribosomes,'ribosomes');
+  const ribosomes=group(root,parts.ribosomes);
   turn(8,(a,i)=>{
     const x=.48*Math.sin(2.4*i)*Math.sqrt(i/8), y=.36*Math.cos(2.4*i)*Math.sqrt(i/8);
-    bead(ribosomes,[x,y,0],.115,violet);
-    bead(ribosomes,[x+.05,y-.08,.05],.076,0xb487ff);
+    const ribosome=group(ribosomes,[x,y,0],'ribosomes');
+    egg(ribosome,[0,.042,0],[.116,.066,.079],violet);
+    egg(ribosome,[0,-.05,0],[.089,.048,.068],0xb487ff);
   });
   floating(ribosomes,.075);
   // The wall, boundary, cell contents and vacuole respond independently.
@@ -430,15 +429,16 @@ export function scene(canvas,type,blueprint) {
     is3D:true,
     resize(w,h){ renderer.setSize(w,h,false); },
     dive(id,makeSection) {
-      section=sectionView({world,camera,cell:root,origin:anchor(id),build,makeSection,type,id,dispose:release});
+      renderer.localClippingEnabled=true;
+      section=sectionView({world,camera,cell:root,target:nodes[id],origin:anchor(id),build,makeSection,type,id,dispose:release});
       return section.landmarks;
     },
     point(i){return section.project(i);},
-    leave(){section?.destroy();section=null;},
+    leave(){section?.destroy();section=null;renderer.localClippingEnabled=false;},
     draw(state) {
       if(section) {
         section.draw(state);
-        renderer.render(world,camera);
+        section.render(renderer);
         return;
       }
       const {t,yaw,pitch,zoom,focus,w,h,scale,active,panX,panY,action}=state;
@@ -481,7 +481,7 @@ export function scene(canvas,type,blueprint) {
         if(obj?.visible && obj.userData.id) {
           const id=obj.userData.id;
           // Follow the copy that was clicked when several are visible.
-          if(obj.userData.molecule || id==='mitochondria' || id==='chloroplast')nodes[id]=obj;
+          if(obj.userData.molecule || ['mitochondria','chloroplast','ribosomes','centrioles'].includes(id))nodes[id]=obj;
           return id;
         }
       }

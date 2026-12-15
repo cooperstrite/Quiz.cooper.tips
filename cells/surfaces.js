@@ -29,6 +29,7 @@ export function surfaceFactory(random) {
       uniforms:{ pigment:{value:new T.Color(color)}, grain:{value:grain}, amount:{value:roughness}, alpha:{value:opacity}, inside:{value:back} },
       transparent:opacity<1, depthWrite:opacity===1, side:T.DoubleSide,
       vertexShader:`
+        #include <clipping_planes_pars_vertex>
         varying vec3 local, n, eye;
         #ifdef OSMOTIC_OUTLINE
           uniform vec3 cellStress;
@@ -43,12 +44,14 @@ export function surfaceFactory(random) {
             displaced.z+=cellStress.x*.17*cos(17.*a);
             displaced.z*=1.+cellStress.z*.38;
           #endif
-          vec4 mv=modelViewMatrix*vec4(displaced,1.);
+          vec4 mvPosition=modelViewMatrix*vec4(displaced,1.);
+          #include <clipping_planes_vertex>
           n=normalMatrix*normal;
-          eye=mv.xyz;
-          gl_Position=projectionMatrix*mv;
+          eye=mvPosition.xyz;
+          gl_Position=projectionMatrix*mvPosition;
         }`,
       fragmentShader:`
+        #include <clipping_planes_pars_fragment>
         uniform vec3 pigment;
         uniform sampler2D grain;
         uniform float amount,alpha;
@@ -61,6 +64,7 @@ export function surfaceFactory(random) {
           return texture2D(grain, v.xy + v.z * vec2(.47,.61)).rg;
         }
         void main(){
+          #include <clipping_planes_fragment>
           #ifdef OSMOTIC_OUTLINE
             // Open one irregular tear at the rim, leaving the rest intact.
             float slit=abs(local.y-.24-.11*sin(local.x*22.)-.055*sin(local.z*14.));

@@ -22,7 +22,7 @@ async function navigate() {
   activity.classList.toggle('extra', extra);
   activity.innerHTML = extra ? `<aside class="extension panel">
     <div><strong>🌶️ Optional challenge</strong>
-    <p>These 30 extra terms are not required. They stay out of regular practice and scores.</p></div>
+    <p>These are optional and not needed for the quiz. The 30 extra terms stay separate and challenge scores won’t change your regular quiz score.</p></div>
     <a class="text-link" href="#vocabulary">Back to regular study</a>
     </aside>
     <div class="extension-nav segment">

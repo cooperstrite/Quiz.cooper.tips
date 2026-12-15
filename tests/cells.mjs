@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
-import { terms, ids, keyTerms, accepts } from '../cells/terms.js';
+import { terms, ids, keyTerms, accepts, gradeSpelling } from '../cells/terms.js';
 import { extension } from '../cells/extension.js';
 import { makeRound, available, questionText } from '../cells/questions.js';
 import { photo } from '../cells/photos.js';
@@ -9,9 +9,10 @@ import { partsFor } from '../cells/layout.js';
 import { createProcesses, duration, steps, trialSymbols } from '../cells/processes.js';
 import { diagramKey, jobs, sides } from '../cells/diagrams.js';
 import { points } from '../cells/diagrams/points.js';
-import { waterState } from '../cells/osmosis.js';
+import { waterState, tonicity, insideConcentration } from '../cells/osmosis.js';
 import { specimens } from '../cells/challenge-models.js';
 import { simulate } from '../cells/experiments.js';
+import { directions, makeLabTest } from '../cells/lab-trials.js';
 import * as T from '../cells/vendor/three.module.min.js';
 import { sectionView } from '../cells/section-view.js';
 import { build, release } from '../cells/scene.js';
@@ -39,6 +40,29 @@ test('each definition has an illustration and local pronunciation',()=>{
   }
   assert(accepts(terms.rough,'Rough ER'));
   assert(accepts(terms.golgi,'Golgi bodies'));
+});
+test('typed answers allow minor spelling errors and distinguish close but different terms',()=>{
+  for(const [id,answer,spelling] of [
+    ['nucleus','nucelus','Nucleus'],['mitochondria','mitocondria','Mitochondria'],
+    ['eukaryote','eukariot','Eukaryote'],['chloroplast','cloroplat','Chloroplast'],
+    ['rough','ruogh er','rough ER'],['golgi','golgi aparatus','Golgi apparatus'],
+    ['chlorophyll','chlorophyl','Chlorophyll'],['membrane','cel membraine','Cell membrane']
+  ]){
+    assert.deepEqual(gradeSpelling(terms[id],answer,terms),{correct:true,spelling},answer);
+  }
+  for(const [id,answer] of [['atp','ADP'],['dna','RNA'],['dna','DAN'],['nucleus','nucleolus'],
+    ['nucleolus','nucleus'],['rough','Smooth ER'],['prokaryote','eukaryote'],['golgi',''],['wall','wall']]){
+    assert.deepEqual(gradeSpelling(terms[id],answer,terms),{correct:false,spelling:terms[id].name},answer);
+  }
+  for(const bank of [terms,extension])for(const term of Object.values(bank)){
+    for(const word of [term.name,...term.aliases]){
+      assert.deepEqual(gradeSpelling(term,word.toUpperCase(),bank),{correct:true},word);
+    }
+    for(const other of Object.values(bank)){
+      if(other!==term)assert.equal(gradeSpelling(term,other.name,bank).correct,false);
+    }
+  }
+  assert.deepEqual(gradeSpelling(extension.peroxisomes,'peroxisoms',extension),{correct:true,spelling:'Peroxisomes'});
 });
 test('review covers the 40 prompts with a fresh image key',()=>{
   const round=makeRound({review:true,extra:false});
@@ -72,6 +96,45 @@ test('osmosis compares concentrations at equal initial pressure and photosynthes
   assert.equal(simulate('photosynthesis','plant',{light:0,carbon:60}).rate,0);
   assert.equal(simulate('photosynthesis','plant',{light:70,carbon:50}).correct,1);
   assert.equal(simulate('photosynthesis','plant',{light:80,carbon:60}).rate,60);
+});
+
+test('tonicity compares each side to the other and equal water trials keep a constant volume',()=>{
+  for(const outside of [1,2,3,4,5,6,7,8,9]){
+    const trial=simulate('osmosis','animal',{outside});
+    assert.equal(trial.tonic,outside<5?'Hypotonic':outside>5?'Hypertonic':'Isotonic');
+    assert.equal(tonicity(insideConcentration,outside),outside<5?'Hypertonic':outside>5?'Hypotonic':'Isotonic');
+  }
+  for(const type of ['plant','animal'])for(const exposure of ['brief','prolonged']){
+    const trial=simulate('extremes',type,{flow:'equal',exposure});
+    assert.equal(trial.outside,insideConcentration);
+    assert.equal(trial.tonic,'Isotonic');
+    assert.equal(trial.outcome,'Dynamic equilibrium');
+    assert(!trial.dead&&!trial.rupture);
+    for(const time of [0,.25,.5,.75,1]){
+      const state=waterState(trial,time);
+      assert(state.flow===0);
+      assert.deepEqual([state.width,state.height,state.vacuole],[1,1,1]);
+    }
+  }
+});
+
+test('each lab test asks five questions supported by its own practice simulation',()=>{
+  assert.throws(()=>makeLabTest('photosynthesis'),RangeError);
+  for(const id of ['osmosis','extremes']){
+    const questions=makeLabTest(id);
+    assert.equal(questions.length,5);
+    assert.equal(new Set(questions.map(q=>q.prompt)).size,5);
+    for(const {trial,options,answer,type,explanation} of questions){
+      assert.equal(trial.id,id);
+      assert.equal(new Set(options).size,3);
+      assert(options.includes(answer) && explanation);
+      assert.equal(type,trial.plant?'plant':'animal');
+      assert.equal(trial.delta,(5-trial.outside)/4);
+      if(directions.includes(answer))assert.equal(answer,directions[trial.correct]);
+    }
+    if(id==='extremes')assert(questions.some(q=>q.trial.rupture&&q.answer==='Cytolysis'));
+    if(id==='osmosis')assert(questions.some(q=>q.trial.delta===0));
+  }
 });
 
 test('the photosynthesis animation shows carbon dioxide separately from oxygen output',()=>{
@@ -132,6 +195,10 @@ test('water extremes distinguish reversible changes, rupture, severe dehydration
         assert(width<1.03);
       }else{
         assert.equal(trial.outcome,incoming?'Cytolysis':'Severe dehydration');
+        if(incoming){
+          assert.match(trial.steps[2],/\bcytolysis\b/i);
+          assert.doesNotMatch(trial.result,/\blysis\b/i);
+        }
         assert(incoming?width<peak.width:width<1);
       }
     }
@@ -180,12 +247,35 @@ test('each 3D cutaway opens, projects three distinct labels, and releases its ge
     const model=build(type,regular?null:kind);
     world.add(model.root);
     for(const id of (regular?partsFor(type):Object.keys(kind.parts))){
-      const section=sectionView({world,camera,cell:model.root,origin:model.anchor(id),
+      model.root.rotation.set(-.25,.6,0,'YXZ');
+      model.movers.forEach(move=>move(1.72,id));
+      world.updateMatrixWorld(true);
+      const target=model.nodes[id];
+      const start=target.matrixWorld.clone();
+      const parent=target.parent;
+      const materials=new Map();
+      const specimen=parent.userData.compartment?parent:target;
+      specimen.traverse(node=>{if(node.isMesh&&!node.userData.decorative)materials.set(node,node.material);});
+      const samePose=()=>assert(start.elements.every((n,i)=>Math.abs(n-target.matrixWorld.elements[i])<1e-9),id+' jumped');
+      const section=sectionView({world,camera,cell:model.root,target,origin:model.anchor(id),
         build,makeSection,type,id,dispose:release});
       assert.equal(section.landmarks.length,3,id);
-      for(const progress of [0,.52,1]){
+      for(const progress of [0,.27,.52,.75,1,.52,0]){
         section.draw({dive:{progress,cut:1,elapsed:3.3*progress},zoom:1,w:754,h:510,
           panX:0,panY:0,pitch:-.18,yaw:0});
+        if(progress===0)samePose();
+        const visible=new Set();
+        world.traverseVisible(node=>visible.add(node));
+        assert.equal(visible.has(target),progress<1,id+' exterior visibility');
+        if(progress===.52){
+          assert(!visible.has(model.root),id+' background still visible');
+          for(const node of visible)if(node.isMesh)assert(materials.has(node),id+' received a second exterior');
+        }
+        for(const [mesh,mat] of materials){
+          assert.equal(visible.has(mesh),progress<1,id+' retained an exterior mesh after opening');
+          if(progress<=.52)assert.equal(mesh.material,mat);
+          else if(mesh.material!==mat)assert.equal(mesh.material.clippingPlanes.length,1);
+        }
         camera.updateMatrixWorld();
         const points=section.landmarks.map((_,i)=>section.project(i));
         for(const point of points){
@@ -195,6 +285,9 @@ test('each 3D cutaway opens, projects three distinct labels, and releases its ge
         if(progress===1)assert.equal(new Set(points.map(p=>p.join(' '))).size,3,id);
       }
       section.destroy();
+      assert.equal(target.parent,parent);
+      samePose();
+      for(const [mesh,mat] of materials)assert.equal(mesh.material,mat);
       assert(model.root.visible);
       assert.equal(world.children.length,1);
       camera.position.set(0,0,20);

@@ -1,42 +1,39 @@
 import * as T from './vendor/three.module.min.js';
 import { patch } from './surfaces.js';
 import { makeLayerInterior } from './layers.js';
+import { mitochondrialBend, stackProfile, smoothProfile } from './layout.js';
 
 const {cos,sin,PI}=Math;
 export const series=(n,fn)=>Array.from({length:n},(_,i)=>fn(i/n,i));
 const tau=2*PI;
 
-// The size here is the ratio between a teaching close-up and its tiny counterpart.
-// A split surface is parameterized by its outline, shared by both halves.
+// Only the exposed face and its contents belong here. The actual exterior
+// stays in the main scene and is split in section-view.js.
 export function makeSection(kit,id,type) {
   const {root,group,mesh,surface,egg,bead,tube,rand,movers}=kit;
-  const cap=group(root,[0,0,0]);
   const landmarks=[];
   const mark=(at,label,text,owner=root)=>landmarks.push({at,label,text,owner});
   let size=.23;
   function shell(width,height,depth,color,lip,options={}){
-    const {bend=0,grain=1,inside=color,open=1}=options;
+    const {bend=()=>0,grain=1,inside=color,open=1}=options;
     const shape=(angle,ratio,z)=>{
       const x=width*ratio*cos(angle);
-      const ripple=.02*sin(7*angle)+.012*cos(angle*13);
-      return [x*(1+ripple*.5),height*ratio*sin(angle)*(1+ripple)+bend*cos(x*1.15),z];
+      const ripple=.007*sin(7*angle)+.005*cos(angle*13);
+      return [x*(1+ripple*.5),height*ratio*sin(angle)*(1+ripple)+bend(x),z];
     };
-    for(const face of [1,-1]){
-      const parent=face>0?cap:root;
-      const bowl=patch(106,36,(u,v)=>shape(u*tau,sin(v*PI/2),face*depth*cos(v*PI/2)));
-      mesh(parent,bowl,surface(face>0?color:inside,.71));
-      tube(parent,series(104,t=>shape(t*tau,1,.01*face)),.097,lip,true);
-      series(Math.round(1050*grain),()=>{
-        const a=rand()*tau, z=rand(),r=Math.sqrt(1-z*z);
-        bead(parent,shape(a,r,face*z*depth),.012+.066*rand()**3,rand()>.3?color:lip);
-      });
-    }
+    mesh(root,patch(106,32,(u,v)=>shape(u*tau,sin(v*PI/2),-depth*cos(v*PI/2))),surface(inside,.71));
+    tube(root,series(104,t=>shape(t*tau,1,0)),.078,lip,true);
+    series(Math.round(420*grain),()=>{
+      const a=rand()*tau;
+      bead(root,shape(a,.957+rand()*.05,.03),.012+.039*rand()**3,rand()>.3?color:lip);
+    });
     if(open)tube(root,series(104,t=>shape(t*tau,.951,.018)),.045,lip,true);
   }
-  function speckle(n,width,height,color,z=-.14,parent=root) {
+  function speckle(n,width,height,color,z=-.14,bend=()=>0) {
     series(n,()=>{
       const a=rand()*tau,r=Math.sqrt(rand());
-      bead(parent,[width*r*cos(a),height*r*sin(a),z-rand()*.44],.014+rand()**3*.069,color);
+      const x=width*r*cos(a);
+      bead(root,[x,height*r*sin(a)+bend(x),z-rand()*.44],.014+rand()**3*.069,color);
     });
   }
   function chain(parent,path,color,r=.076) {
@@ -61,16 +58,17 @@ export function makeSection(kit,id,type) {
     });
     return obj;
   }
-  const detail={...kit,cap,mark,shell,chain,cluster,traveler,speckle,series};
+  const detail={...kit,mark,shell,chain,cluster,traveler,speckle,series};
   if(['mitochondria','matrix','cristae'].includes(id)){
     size=id==='mitochondria'?.26:.12;
-    shell(3.97,2.12,1.7,0xe86221,0xffcc6e,{bend:.33,inside:0x952b19});
+    const bend=id==='mitochondria'?x=>mitochondrialBend(x*.232)/(.232*.88):()=>0;
+    shell(3.97,2.12,1.7,0xe86221,0xffcc6e,{bend,inside:0x952b19});
     const fold=(t,v,i)=>{
-      const x=(i-5)*.65+.107*sin(t*6+i*.5)+.05*sin(8*v), dy=.33*cos(x*1.15);
+      const x=(i-5.5)*.595+.075*sin(t*6+i*.5)+.05*sin(8*v);
       const y=(i%2?-1:1)*(1-1.57*t)*1.95*Math.sqrt(1-(x/3.91)**2);
-      return [x,y+dy,.14+.13*cos(i+t*4)-v*(1.4-.07*x*x)];
+      return [x,y+bend(x),.14+.13*cos(i+t*4)-v*(1.4-.07*x*x)];
     };
-    series(11,(_,i)=>{
+    series(12,(_,i)=>{
       mesh(root,patch(42,10,(u,v)=>fold(u,v,i)),surface(0xfd622b,.5));
       tube(root,series(32,t=>fold(t,0,i)),.093,0xffb342);
       series(9,t=>{
@@ -79,10 +77,10 @@ export function makeSection(kit,id,type) {
         bead(root,[x+.06,y,z+.19],.072,0xffdb73);
       });
     });
-    speckle(570,3.59,1.7,0xe39049,-.44);
+    speckle(570,3.59,1.7,0xe39049,-.44,bend);
     for(let i=0;i<9;i++)traveler([[-.65,.73,.06],[-.36,.69,.5],[.25,.12,.68],[1.77,-.45,.55]],.085,0xffe579,.25,i/9);
-    mark([-3.57,.5,.11],'Outer membrane','The outer layer surrounds this mitochondrion and lets many small molecules pass.');
-    mark([-.59,1.33,.27],id==='mitochondria'?'Inner folds':'Cristae','Folding creates more room for the tiny machines that use flowing hydrogen ions to make ATP.');
+    mark([-3.81,.56+bend(-3.81),.11],'Outer membrane','The outer layer surrounds this mitochondrion and lets many small molecules pass.');
+    mark(fold(.21,0,4),id==='mitochondria'?'Inner folds':'Cristae','Folding creates more room for the tiny machines that use flowing hydrogen ions to make ATP.');
     mark([2.24,-.53,-.18],id==='mitochondria'?'Inner fluid':'Mitochondrial matrix','Enzymes here break down molecules from food. They transfer energy to carriers that feed the inner membrane.');
   }else if(['chloroplast','grana','thylakoids','stroma'].includes(id)){
     size=id==='chloroplast'?.25:.17;
@@ -106,10 +104,10 @@ export function makeSection(kit,id,type) {
     if(small){
       // The nucleolus has no surrounding membrane. These overlapping granules
       // represent dense regions of RNA and protein within the nucleus.
-      series(3700,(_,i)=>{
-        const a=rand()*tau,d=Math.cbrt(rand()),z=rand()*2-1;
+      series(1850,(_,i)=>{
+        const a=rand()*tau,d=Math.cbrt(rand()),z=-rand();
         const radius=d*Math.sqrt(1-z*z)*(1+.05*cos(5*a));
-        bead(z>0?cap:root,[2.82*radius*cos(a),2.47*radius*sin(a),2.37*d*z],
+        bead(root,[2.82*radius*cos(a),2.47*radius*sin(a),2.37*d*z],
           .046+.13*rand(),[0x9d225c,0xe53b76,0xb62d6a,0xff8b9b][i%4]);
       });
       speckle(2200,2.72,2.45,0xf774a0,0);
@@ -121,12 +119,12 @@ export function makeSection(kit,id,type) {
       mark([0,.8,.47],'Ribosomal RNA','This strand folds into a shape that helps a ribosome put amino acids together.');
       mark([1.31,-.57,.51],'Ribosome parts','Proteins join the RNA here. The large and small parts leave the nucleus separately.');
     }else{
-      shell(2.96,2.78,2.46,0x7135ac,0xc091f2,{inside:0x462477});
+      shell(2.85,2.71,2.46,0x7135ac,0xc091f2,{inside:0x462477});
       speckle(1050,2.54,2.29,0xc278e2,-.37);
-      series(21,t=>{
-        const p=group(root,[2.9*cos(t*tau),2.7*sin(t*tau),.07]);
-        kit.loop(p,.165,.08,.055,0xefbc7f);
-        series(8,u=>bead(p,[.16*cos(u*tau),.16*sin(u*tau),.12],.062,0xffedbc));
+      series(28,t=>{
+        const p=group(root,[2.76*cos(t*tau),2.64*sin(t*tau),.07]);
+        kit.loop(p,.135,.08,.05,0xbd76e7);
+        series(8,u=>bead(p,[.135*cos(u*tau),.135*sin(u*tau),.12],.052,0xf6c2ff));
       });
       series(8,(u,i)=>{
         const path=series(60,t=>{
@@ -135,16 +133,14 @@ export function makeSection(kit,id,type) {
         });
         chain(root,path,i%2?0x9466dc:0xe0a3fb,.087);
       });
-      cluster(root,[.43,.01,.05],.92,0xb62966,0xff6092);
+      cluster(root,[.69,.19,.05],.81,0xb62966,0xff6092);
       for(let i=0;i<8;i++)traveler([[-1.06,.56,.31],[-1.3,1.13,.27],[-.66,1.27,.26],[.35,1.02,.33]],.069,0x5cd8f9,.117,i/8);
       mark([-1.51,1.66,.26],'DNA threads','Each long chromosome holds DNA wrapped around proteins. These threads fit inside the nucleus.');
-      mark([.43,.02,.72],'Nucleolus','This dense area makes RNA and assembles parts of ribosomes.');
+      mark([.69,.19,.55],'Nucleolus','This dense area makes RNA and assembles parts of ribosomes.');
       mark([-.92,-.65,-.22],'Nucleoplasm','The fluid around these structures lets small molecules move between them.');
     }
   }else if(['chromosomes','chromatin','nucleosomes','plasmids'].includes(id)){
     size=.134;
-    // Peel away surrounding material without inventing a membrane around DNA.
-    speckle(490,3.6,2.05,0xae6ed2,1.53,cap);
     speckle(650,3.46,1.87,0x8140be,-.41);
     if(id==='plasmids'){
       for(const side of [1,-1]){
@@ -176,22 +172,21 @@ export function makeSection(kit,id,type) {
     const rough=id==='rough',smooth=id==='smooth',golgi=id==='golgi';
     const color=rough?0x3f67dc:golgi?0xef497a:0x138c80;
     const edge=rough?0x78bafa:golgi?0xff89a4:0x62e6c2;
-    const count=smooth?3:5;
+    const count=golgi?6:5;
     size=.26;
     for(let j=0;j<count;j++){
-      const y=(j-(count-1)/2)*(smooth?1.24:.73);
-      const radius=smooth?.463:.28;
+      const radius=smooth?.35:.246;
       const line=(u,a)=>{
-        const x=(u-.5)*(7.24-.35*Math.abs(y));
-        const bend=smooth?.28*sin(x*1.44+j*.52):.07*x*x-.28;
+        const [px,py]=smooth?smoothProfile(j,u):stackProfile(rough,j,u);
+        const scale=rough?.365:smooth?.25:.265;
+        const x=px/scale,y=(py+(rough?.36:smooth?0:.04))/(scale*(rough?.76:smooth?.8:.97));
         const r=radius*(1+.11*cos(x*3+j))*(.99-.87*Math.abs(u*2-1)**12);
-        return [x,y+bend+r*cos(a),r*sin(a)*1.64];
+        return [x,y+r*cos(a),r*sin(a)*1.64];
       };
-      for(const side of [1,-1])mesh(side===1?cap:root,patch(86,22,(u,v)=>line(u,side*v*PI)),surface(side<0?color:edge,.55));
+      mesh(root,patch(86,22,(u,v)=>line(u,-v*PI)),surface(color,.55));
       for(const a of [0,PI])tube(root,series(70,u=>line(u,a)),.055,edge);
       if(rough)series(21,t=>{
         const [x,h,z]=line(.04+t*.93,0);
-        bead(cap,[x,h+.04,z+.26],.124,0x622a9f);
         bead(root,[x,h+.036,z+.025],.097,0x512d8c);
       });
       if(smooth){
@@ -212,7 +207,7 @@ export function makeSection(kit,id,type) {
       mark([0,-.24,0],'Middle sacs','Enzymes can add or change sugar groups on a protein as it moves through the stack.');
       mark([3.32,-1.79,.14],'Shipping side','The Golgi sorts finished cargo and wraps it in membrane for delivery.');
     }else if(rough){
-      mark([-2.62,1.81,.18],'Attached ribosomes','The dark dots are ribosomes. They make protein chains that can enter the ER.');
+      mark([-2.62,1.04,.18],'Attached ribosomes','The dark dots are ribosomes. They make protein chains that can enter the ER.');
       mark([0,-.26,.01],'Inner space','Inside the ER, new proteins fold into shapes that help them do their jobs.');
       mark([2.59,-1.24,0],'Exit region','Proteins ready to travel leave in tiny membrane bags headed for the Golgi.');
     }else{
@@ -223,14 +218,11 @@ export function makeSection(kit,id,type) {
   }else if(id==='ribosomes'){
     size=.087;
     for(const [y,w,h,color] of [[.94,2.49,1.42,0x9649c8],[-1.03,1.93,1.04,0xc072df]]){
-      for(const side of [1,-1]){
-        const parent=side>0?cap:root;
-        mesh(parent,patch(84,32,(u,v)=>{
-          const a=tau*u,b=v*PI/2,r=1+.06*sin(7*a+v*2)+.058*sin(14*a);
-          return [w*sin(b)*cos(a)*r,y+h*sin(b)*sin(a)*r,side*1.33*cos(b)];
-        }),surface(color,.86));
-        series(320,t=>bead(parent,[w*cos(t*tau),y+h*sin(t*tau),rand()*.24*side],.065+rand()*.11,color));
-      }
+      mesh(root,patch(84,32,(u,v)=>{
+        const a=tau*u,b=v*PI/2,r=1+.025*sin(7*a+v*2)+.027*sin(14*a);
+        return [w*sin(b)*cos(a)*r,y+h*sin(b)*sin(a)*r,-1.33*cos(b)];
+      }),surface(color,.86));
+      series(320,t=>bead(root,[w*cos(t*tau),y+h*sin(t*tau),-rand()*.24],.065+rand()*.11,color));
     }
     chain(root,series(62,u=>[8*u-4,-.35+.13*sin(13*u),.24]),0xff6796,.083);
     for(let i=-14;i<=14;i++)bead(root,[i*.245,-.48+.13*sin(i*.41),.22],.083,0xfcca50);
@@ -266,5 +258,5 @@ export function makeSection(kit,id,type) {
       mark([1.63,-.88,.11],'Reusable pieces','Small molecules such as amino acids leave through the membrane and can become parts of new proteins.');
     }
   }else size=makeLayerInterior(detail,id);
-  return {cap,landmarks,size};
+  return {landmarks,size};
 }

@@ -18,6 +18,15 @@ export const nuclear = { nucleolus:[.25,.07,.57], envelope:[-.98,.29,.39],
   chromosomes:[-.41,-.39,.49], nucleoplasm:[-.3,.09,.54] };
 export function partsFor(type) { return [...Object.keys(layout[type]), ...Object.keys(nuclear)]; }
 
+// Shared profiles keep a cut face aligned with the exterior as it opens.
+export const mitochondrialBend=x=>.136*Math.cos(3*x+.68);
+export function stackProfile(rough,i,s){
+  const x=(2*s-1)*((rough?1.27:.89)-.04*Math.abs(i-2));
+  const y=(i-(rough?2.5:3))*.2+(rough?-.47:.37)*x*x;
+  return [x,y];
+}
+export const smoothProfile=(i,s)=>[-.9+s*1.65,(i-2)*.21+.115*Math.sin(.89*s*11+i*.51)];
+
 // The reference plates and the class review use the same marker for each
 // structure. The interactive "Find in 3D" questions randomize their choices.
 export const reviewLabels = {

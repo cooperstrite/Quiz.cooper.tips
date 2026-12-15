@@ -1,5 +1,5 @@
 import { extension } from './extension.js';
-import { terms, keyTerms, shuffled, accepts } from './terms.js';
+import { terms, keyTerms, shuffled, accepts, gradeSpelling } from './terms.js';
 import { available, formats, makeRound, questionText } from './questions.js';
 import { icon, speaker, loadValue, saveValue } from './widgets.js';
 import { mountModel, motionGuide } from './model.js';
@@ -8,16 +8,54 @@ import { photo } from './photos.js';
 const bankSwitch = enabled => `<div class="segment bank-switch" aria-label="Word bank settings">
   <button data-bank="yes" aria-pressed="${enabled}">Word bank</button>
   <button data-bank="no" aria-pressed="${!enabled}">No word bank</button></div>`;
-const getBank = root => root.querySelector('[data-bank=yes]').getAttribute('aria-pressed')==='true';
+
+function answerField(id){
+  return `<input class="written" id="${id}" aria-describedby="${id}-feedback" maxlength="90"
+    autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type the term…">
+    <span class="spelling" id="${id}-feedback" role="status"></span>`;
+}
+
+function checkWritten(input,term,bank){
+  const {correct,spelling}=gradeSpelling(term,input.value,bank);
+  const feedback=input.nextElementSibling;
+  input.readOnly=true;
+  feedback.classList.add(correct?'right':'wrong');
+  feedback.textContent=!correct?`Incorrect. The answer is ${term.name}.`:
+    spelling?`Correct! The correct spelling is ${spelling}.`:`Correct! ${term.name}`;
+  return correct;
+}
+
+function writtenMatches(container,pairs,bank,ready){
+  const ids=shuffled(pairs);
+  container.innerHTML=`<p class="match-hint">Type the term for each definition. Small spelling mistakes still count as correct.</p>
+    <div class="typed-matches">${ids.map((id,i)=>`<div class="typed-match">
+      <label for="match-${i}"><b>${i+1}</b>${bank[id].clue}</label>
+      <div>${answerField('match-'+i)}</div>
+    </div>`).join('')}</div>`;
+  const inputs=[...container.querySelectorAll('input')];
+  inputs.forEach((input,i)=>{
+    input.oninput=()=>ready(inputs.every(field=>field.value.trim()));
+    input.onkeydown=e=>{
+      if(e.key!=='Enter'||e.isComposing||input.readOnly)return;
+      e.preventDefault();
+      if(e.repeat)return;
+      const next=inputs[i+1]||inputs.find(field=>!field.value.trim());
+      if(next)next.focus();
+      else container.closest('.practice-card').querySelector('.check').click();
+    };
+  });
+  ready(false);
+  return ()=>inputs.filter((input,i)=>checkWritten(input,bank[ids[i]],bank)).length;
+}
 
 function matching(container, pairs, bank, enabled, ready) {
+  if(!enabled)return writtenMatches(container,pairs,bank,ready);
   let chosen;
-  const withBank=()=>getBank(container.closest('.practice-card'));
   const links = new Map();
   const number = id => pairs.indexOf(id)+1;
   container.innerHTML = `<p class="match-hint">Choose a word, then its definition. Click a pair again to undo it.</p>
     <div class="matching">
-      <div class="match-terms"><h3>${enabled?'Word bank':'Terms'}</h3>
+      <div class="match-terms"><h3>Word bank</h3>
       ${pairs.map(id=>`<button data-word="${id}"><b>${number(id)}</b><span>${bank[id].name}</span></button>`).join('')}</div>
       <div class="match-defs"><h3>Definitions</h3>
       ${shuffled(pairs).map(id=>`<button data-meaning="${id}"><b>?</b><span>${bank[id].clue}</span></button>`).join('')}</div>
@@ -30,7 +68,7 @@ function matching(container, pairs, bank, enabled, ready) {
       btn.setAttribute('aria-pressed',String(chosen===id));
       const paired=[...links.values()].includes(id);
       btn.classList.toggle('paired',paired);
-      btn.classList.toggle('used',paired&&withBank());
+      btn.classList.toggle('used',paired);
     });
     defs.forEach(btn=>{
       const id=links.get(btn.dataset.meaning);
@@ -84,16 +122,14 @@ export function open(root, {current,extra}) {
   if(!selected.length)selected=[...modes];
   let model, batch, index, score, mistakes, used, retry;
   const destroy = ()=>{model?.destroy(); model=null;};
-  function bindMode() {
+  function bindMode(onChange) {
     const buttons=root.querySelectorAll('[data-bank]');
     buttons.forEach(button=>button.onclick=()=>{
+      if(enabled===(button.dataset.bank==='yes'))return;
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-      enabled=getBank(root);
-      if(current==='match'){
-        root.querySelectorAll('.paired[data-word]').forEach(b=>b.classList.toggle('used',enabled));
-        root.querySelector('.match-terms h3').textContent=enabled?'Word bank':'Terms';
-      }
+      enabled=button.dataset.bank==='yes';
       save();
+      onChange?.();
     });
   }
   const save=()=>saveValue(scope+'-options',{enabled,selected,count});
@@ -106,12 +142,33 @@ export function open(root, {current,extra}) {
       <div class="board"></div>
       <div class="line bottom"><p role="status"></p><button class="btn primary check">Check matches</button></div>
     </section>`;
-    bindMode();
     const button=root.querySelector('.check');
-    const evaluate=matching(root.querySelector('.board'),pairs,bank,enabled,ready=>button.disabled=!ready);
+    // Detach the other mode's board so switching keeps unfinished answers
+    // without leaving a word list on the typing screen.
+    const boards=new Map();
+    let checked=false;
+    function showMode(){
+      if(checked)return standalone();
+      if(!boards.has(enabled)){
+        const board={element:document.createElement('div')};
+        board.evaluate=matching(board.element,pairs,bank,enabled,ready=>{
+          board.ready=ready;
+          button.disabled=!ready;
+        });
+        boards.set(enabled,board);
+      }
+      const board=boards.get(enabled);
+      root.querySelector('.board').replaceChildren(board.element);
+      button.disabled=!board.ready;
+      button.textContent=enabled?'Check matches':'Check answers';
+      root.querySelector('h2').textContent=enabled?'Match the words':'Name the term';
+    }
+    bindMode(showMode);
+    showMode();
     button.onclick=()=>{
-      const correct=evaluate();
-      root.querySelector('[role=status]').textContent=correct+' of 5 correct. '+(correct===5?'Every match is right!':'Review the corrections above.');
+      checked=true;
+      const correct=boards.get(enabled).evaluate();
+      root.querySelector('.bottom [role=status]').textContent=correct+' of 5 correct. '+(correct===5?'Every match is right!':'Review the corrections above.');
       button.textContent='Next set';
       button.onclick=()=>{standalone();window.scrollTo(0,0);};
     };
@@ -165,7 +222,7 @@ export function open(root, {current,extra}) {
     const isMatch=q.format==='match', interactive=q.format==='interactive', written=q.format==='write';
     const truth=q.format==='truth';
     const clue=['choice','write','truth','interactive'].includes(q.format);
-    const prompt=questionText(q,bank);
+    const prompt=isMatch&&!enabled?'Name the term for each definition.':questionText(q,bank);
     const hasBank=enabled&&!isMatch;
     let answer, checked=false, compare;
     root.innerHTML=`<section class="practice-card panel">
@@ -219,10 +276,15 @@ export function open(root, {current,extra}) {
     }else if(interactive) {
       area.innerHTML='<p>Rotate or zoom in, then choose the matching letter on the model.</p><strong role="status">Choose a marker</strong>';
     }else if(written) {
-      area.innerHTML='<input class="written" autocomplete="off" spellcheck="false" aria-label="Your answer" placeholder="Type the term…">';
+      area.innerHTML='<label for="quiz-answer" class="answer-label">Your answer</label>'+answerField('quiz-answer');
       const input=area.querySelector('input');
       input.oninput=()=>set(input.value);
-      input.onkeydown=e=>{if(e.key==='Enter'&&!button.disabled)button.click();};
+      input.onkeydown=e=>{
+        if(e.key!=='Enter'||e.isComposing)return;
+        // Grading moves focus to Next. Don't activate it with the same Enter.
+        e.preventDefault();
+        if(!e.repeat&&!button.disabled)button.click();
+      };
     }else{
       const options=truth?['True','False']:q.words;
       area.innerHTML=`<div class="options ${truth?'binary':''}">${options.map((value,i)=>
@@ -241,6 +303,7 @@ export function open(root, {current,extra}) {
         root.querySelector('.hint').textContent=bank[id].clue;
       }
     });
+    button.onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault();};
     button.onclick=()=>{
       if(checked) {
         index++;
@@ -251,12 +314,12 @@ export function open(root, {current,extra}) {
       checked=true;
       const right=isMatch?compare():0;
       const expected=truth?(q.test===q.id?'True':'False'):q.id;
-      const correct=isMatch?right===q.pairs.length:written?accepts(term,answer):answer===expected;
+      const correct=isMatch?right===q.pairs.length:written?checkWritten(area.querySelector('input'),term,bank):answer===expected;
       if(correct)score++;
       else mistakes.push(q);
       if(isMatch)q.pairs.forEach(id=>used.add(id));
       else used.add(q.id);
-      root.querySelectorAll('.response button,.response input,.pin').forEach(b=>{
+      root.querySelectorAll('.response button,.pin').forEach(b=>{
         b.disabled=true;
         if(b.dataset.hint===q.id)b.classList.add('used');
         if(b.dataset.answer===expected)b.classList.add('right');
@@ -266,15 +329,15 @@ export function open(root, {current,extra}) {
       const message=root.querySelector('.explanation');
       message.hidden=false;
       message.classList.add(correct?'right':'wrong');
-      const title=isMatch?right+' out of '+q.pairs.length+' pairs correct':
+      const title=isMatch?right+' out of '+q.pairs.length+' correct':written?term.name:
         (correct?'Correct! ':'Answer · ')+(truth?expected+' · ':interactive?q.pins[q.id]+' · ':'')+term.name;
       message.innerHTML=`<div class="line"><strong>${title}</strong>${isMatch?'':speaker(q.id)}</div>
         <p>${isMatch?(correct?'You matched every definition.':'Check the corrected matches above.'):truth&&q.test!==q.id?bank[q.test].name+' — '+bank[q.test].clue+' '+term.detail:term.detail}</p>`;
       root.querySelector('.status span').textContent='Score '+score;
       root.querySelector('.meter div').style.width=100*(index+1)/batch.length+'%';
       button.textContent=index===batch.length-1?'See results':'Next question';
-      button.focus();
-      button.scrollIntoView({block:'nearest'});
+      button.focus({preventScroll:true});
+      (written?area:button).scrollIntoView({block:'nearest'});
     };
   }
   function finish(){

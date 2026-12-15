@@ -1,16 +1,19 @@
 // Qualitative teaching model. Exposure and concentration have no clinical
 // thresholds here. A brief exposure ends by restoring the original solution.
 const ease=t=>{const f=Math.max(0,Math.min(1,t));return f*f*(3-2*f);};
+export const insideConcentration=5;
+export const outsideLevels={in:1,equal:insideConcentration,out:9};
+export const tonicity=(side,other)=>side===other?'Isotonic':side>other?'Hypertonic':'Hypotonic';
 export function osmosisTrial(type,{outside,flow,exposure},extreme=false) {
   const plant=type==='plant';
-  const delta=extreme?(flow==='in'?1:-1):(5-outside)/4;
+  if(extreme)outside=outsideLevels[flow];
+  const delta=(insideConcentration-outside)/4;
   const into=delta>0,brief=extreme&&exposure==='brief';
-  const tonic=delta===0?'Isotonic':into?'Hypotonic':'Hypertonic';
+  const tonic=tonicity(outside,insideConcentration);
   const sample=plant?'Plant':'Animal';
-  const challenge=into?'Dilute':'Concentrated';
-  const conditions=extreme?`${sample} · ${challenge} · ${brief?'Brief':'Prolonged'}`:
-    `${sample} · Inside 5 · Outside ${outside}`;
-  const trial={id:extreme?'extremes':'osmosis',plant,delta,brief,tonic,conditions,
+  const conditions=`${sample} cell · Inside ${insideConcentration} (${tonicity(insideConcentration,outside)}) · Outside ${outside} (${tonic})`+
+    (extreme?(brief?' · Brief':' · Prolonged'):'');
+  const trial={id:extreme?'extremes':'osmosis',plant,delta,brief,tonic,conditions,outside,
     correct:delta===0?1:into?0:2};
   let outcome,result,last;
   const first=delta===0?'Water crosses the membrane in both directions at equal rates.':
@@ -36,8 +39,8 @@ export function osmosisTrial(type,{outside,flow,exposure},extreme=false) {
     middle='The animal cell swells and its flexible membrane stretches.';
     if(extreme&&!brief){
       outcome='Cytolysis';
-      last='The membrane tears and cell contents spill out. This is osmotic lysis.';
-      result='In this example, too much water enters. The membrane ruptures and the cell dies. This is cytolysis, also called osmotic lysis. In a red blood cell it is called hemolysis.';
+      last='The membrane bursts and the cell contents spill out. This is cytolysis.';
+      result='Too much water enters this animal cell. Its membrane bursts and the cell dies. When cytolysis happens in a red blood cell, it is called hemolysis.';
     }else{
       outcome='Osmotic swelling';
       last='The membrane stretches. The cell is still intact.';
@@ -54,14 +57,14 @@ export function osmosisTrial(type,{outside,flow,exposure},extreme=false) {
       result='In this example, severe osmotic shrinkage disrupts the cell’s chemistry and leads to cell death. Crenation describes the shriveled shape of a red blood cell. It does not by itself mean the cell has died.';
     }
   }
-  if(brief){
+  if(brief&&delta!==0){
     middle=plant&&!into?'The vacuole shrinks. The membrane starts to pull away from the wall.':middle;
     last='The original solution returns in time. The cell recovers its earlier volume.';
     result=plant&&!into?'Reversing early plasmolysis is called deplasmolysis. Water reenters the cell, and the membrane moves back toward the wall.':
       'The cell returns toward its original volume when the starting solution is restored. This shows how a brief change can be reversible.';
     outcome=plant&&!into?'Deplasmolysis':'Recovery';
   }
-  const dead=extreme&&!plant&&!brief;
+  const dead=extreme&&!plant&&!brief&&delta!==0;
   return {...trial,outcome,result,dead,rupture:dead&&into,steps:[first,middle,last]};
 }
 

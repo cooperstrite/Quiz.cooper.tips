@@ -27,7 +27,7 @@ function cutaway(ctx,owner,[rx,ry,rz],color,accent) {
   });
 }
 const animal=model('Animal cell',{
-  cytoskeleton:[-.2,-1.85,.24,0x169bc1],centrioles:[-.6,.46,.65,0xf7b945],
+  cytoskeleton:[-.2,-1.85,.24,0x169bc1],centrioles:[0,0,.15,0xf7b945],
   centrosome:[-.66,.82,.05,0xd5732e],tubules:[2.9,1.29,.12,0x20c4cf],
   filaments:[-2.26,2.48,.25,0xfa6190],intermediate:[2.8,-1.64,.08,0x9566ec],
   vesicle:[0,0,0,0x3990df],peroxisomes:[0,0,0,0x26ae74],endosomes:[0,0,0,0xec508c],
@@ -64,9 +64,8 @@ const animal=model('Animal cell',{
   }
   const region=group(root,[0,0,0],'centrosome');
   egg(region,[-.55,.41,.12],[.9,.72,.34],surface(0xe28136,.52,.36));
-  const pair=group(root,[0,0,0],'centrioles');
   for (const j of [0,1]) {
-    const barrel=group(pair,j?[-.22,.4,.52]:[-.89,.43,.59]);
+    const barrel=group(root,j?[-.22,.4,.52]:[-.89,.43,.59],'centrioles');
     barrel.rotation.set(.42,.46,.53+j*Math.PI/2);
     sequence(9,u=>sequence(3,(v,k)=>{
       const angle=u*tau+v*.51;
@@ -189,12 +188,14 @@ const leaf=model('Leaf cell',{
   stroma:[-1.44,-1.19,.05,0xc1db65],plasmodesmata:[3.23,.17,0,0x2aa1ac],
 },[['thylakoids',0,.22],['stroma',0,.7],['grana',1,.23],['plasmodesmata',1,.7]],ctx=>{
   const {root,group,egg,bead,tube,mesh,surface,movers,rand}=ctx;
-  const fluid=group(root,[0,0,0],'stroma');
+  const plastid=group(root,[0,0,0]);
+  plastid.userData.compartment=true;
+  const fluid=group(plastid,[0,0,0],'stroma');
   const organelle=group(fluid,[-1.36,0,-.19]);
   cutaway(ctx,organelle,[3.29,2.35,1.34],0x468e37,0xceeb72);
   egg(organelle,[0,0,-.41],[3.1,2.14,.4],surface(0x94ca3d,.63));
-  const stacks=group(root,[0,0,0],'grana');
-  const single=group(root,[0,0,0],'thylakoids');
+  const stacks=group(plastid,[0,0,0],'grana');
+  const single=group(plastid,[0,0,0],'thylakoids');
   const rows=[[-2.89,.13,8],[-1.32,.43,6],[.26,.12,9]];
   for (const [x,y,n] of rows){
     for(let i=0;i<n;i++){
@@ -224,9 +225,11 @@ const energy=model('Mitochondrion',{
   cristae:[-1.46,.47,.49,0xff9a32],matrix:[2.3,-.36,-.31,0xdd5329],
 },[['cristae',0,.27],['matrix',1,.71]],ctx=>{
   const {root,group,mesh,tube,bead,movers,surface,egg,rand}=ctx;
-  const folds=group(root,[0,0,0],'cristae');
-  const fluid=group(root,[0,0,0],'matrix');
-  cutaway(ctx,root,[4.56,2.47,1.78],0xcb401c,0xff8d45);
+  const organelle=group(root,[0,0,0]);
+  organelle.userData.compartment=true;
+  const folds=group(organelle,[0,0,0],'cristae');
+  const fluid=group(organelle,[0,0,0],'matrix');
+  cutaway(ctx,organelle,[4.56,2.47,1.78],0xcb401c,0xff8d45);
   cutaway(ctx,fluid,[4.27,2.17,1.55],0x932416,0xffb63d);
   for(let i=0;i<12;i++){
     const step=i%2?-1:1;

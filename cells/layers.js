@@ -4,17 +4,14 @@ const tau=2*PI;
 // Sections through sheets, fibers and smaller compartments share primitives
 // with the cell models. The data below stays outside both quiz banks.
 export function makeLayerInterior(kit,id) {
-  const {root,cap,mark,group,surface,tube,egg,bead,rand,shell,series,
+  const {root,mark,group,surface,tube,egg,bead,rand,shell,series,
     chain,cluster,traveler,speckle,movers,floating}=kit;
   function membrane(y,color,outer=root,offset=0) {
     for(const sign of [1,-1]){
       series(28,(t,i)=>{
         const x=t*7.84-3.78,dy=.09*cos(x*1.96);
         const head=y+dy+sign*.46;
-        for(let z=-3;z<=3;z++){
-          const side=z>0?cap:outer;
-          bead(side,[x,head,z*.292+offset],.164,color);
-        }
+        for(let z=-3;z<=0;z++)bead(outer,[x,head,z*.292+offset],.164,color);
         for(const s of [-1,1]){
           const lip=x+.065*s;
           tube(outer,[[lip,head,offset],[lip+.034*s,head-sign*.19,offset],[lip+.06*sin(i),head-sign*.41,offset]],.039,0xf7bb63);
@@ -23,7 +20,9 @@ export function makeLayerInterior(kit,id) {
     }
   }
   function channel(x,y,h,color,count=9){
-    series(count,t=>egg(sin(t*tau)>.15?cap:root,[x+.42*cos(t*tau),y,.43*sin(t*tau)],[.19,h,.21],color));
+    series(count,t=>{
+      if(sin(t*tau)<=.15)egg(root,[x+.42*cos(t*tau),y,.43*sin(t*tau)],[.19,h,.21],color);
+    });
     series(5,u=>traveler([[x,y+h+.48,.07],[x,y,.06],[x,y-h-.53,.07]],.097,0xfdd753,.21,u));
   }
   if(['membrane','envelope','pores','junctions','glycocalyx','capsule','mesosomes','flagellum','pili'].includes(id)){
@@ -85,8 +84,8 @@ export function makeLayerInterior(kit,id) {
   if(['wall','plasmodesmata','extracellular','lamina'].includes(id)){
     const wall=id==='wall'||id==='plasmodesmata';
     const colors=wall?[0x90c63b,0xdadc69]:[0x9466dc,0x52acc8];
-    for(let j=-3;j<=3;j++){
-      const layer=group(j>0?cap:root,[0,0,j*.33]);
+    for(let j=-3;j<=0;j++){
+      const layer=group(root,[0,0,j*.33]);
       layer.rotation.z=j%2?.35:-.35;
       series(13,(t,i)=>{
         const y=3.46*t-1.52;
@@ -112,12 +111,11 @@ export function makeLayerInterior(kit,id) {
   if(['cytoplasm','cytoskeleton','tubules','filaments','intermediate'].includes(id)){
     const basic=id==='cytoplasm';
     const fiber=id==='filaments'||id==='intermediate';
-    if(!fiber)speckle(550,3.7,2.29,0x447dbe,1.4,cap);
     speckle(800,3.21,1.95,0x5db2df,-.57);
     if(fiber){
       series(id==='filaments'?2:7,(t,i)=>{
         const path=series(90,u=>[u*7.86-3.89,.75*cos(18*u+t*tau),.75*sin(18*u+t*tau)]);
-        chain(i>=(id==='filaments'?1:4)?cap:root,path,i%2?0xa358cf:0xe2739a,id==='filaments'?.15:.108);
+        if(id==='filaments'||i<4)chain(root,path,i%2?0xa358cf:0xe2739a,id==='filaments'?.15:.108);
       });
       mark([-2.71,-.55,.18],'Protein units','Many protein building blocks connect into long strands.');
       mark([.24,.67,.37],'Twisted strands',id==='filaments'?'Two strands of actin twist around each other.':'Several strands wrap together like a rope.');
@@ -130,7 +128,7 @@ export function makeLayerInterior(kit,id) {
       const route=series(64,u=>[u*6.24-3.04,.62*sin(6*u),.2]);
       series(13,t=>{
         const a=t*tau;
-        chain(sin(a)>.15?cap:root,route.map(([x,y,z])=>[x,y+.27*cos(a),z+.27*sin(a)]),0x34becc,.082);
+        if(sin(a)<=.15)chain(root,route.map(([x,y,z])=>[x,y+.27*cos(a),z+.27*sin(a)]),0x34becc,.082);
       });
       const cargo=group(root,[0,0,0]);
       egg(cargo,[0,0,0],.43,surface(0x8ad7fa,.24,.51));
@@ -148,11 +146,11 @@ export function makeLayerInterior(kit,id) {
     const shred=id==='proteasomes',hair=id==='cilia';
     const n=shred?7:9;
     const barrel=group(root,[0,0,0]);
-    const front=group(cap,[0,0,0]);
-    for(const obj of [barrel,front])obj.rotation.set(.54,.11,-.58);
+    if(hair||id==='centrosome')barrel.rotation.set(.54,.11,-.58);
     if(hair)for(const x of [-.19,.19])tube(barrel,[[x,-2.2,0],[x,2.24,0]],.14,0x86d2e9);
     series(n,(t,i)=>{
-      const a=t*tau,o=sin(a)>.03?front:barrel;
+      const a=t*tau,o=barrel;
+      if(sin(a)>.03)return;
       if(shred){
         series(4,(u,j)=>egg(o,[1.19*cos(a),u*4-1.51,1.19*sin(a)],[.56,.54,.56],j%3?0xf3613f:0xffbe5b));
       }else{
