@@ -235,17 +235,6 @@ dd { font-weight: 700; }
   --middle: #fff2ff;
   --tilt: -4deg;
 }
-.cell-slide {
-  display: grid;
-  align-content: center;
-  text-align: center;
-  background: #fffaff;
-  color: #5e378b;
-  font-size: calc(var(--height) * .093);
-  font-weight: 850;
-  letter-spacing: .05em;
-}
-.cell-slide img { width: 100%; transform: rotate(-12deg); }
 .cells .btn { background: #6943bd; }
 .cells:hover .btn { background: #502f98; }
 @media (min-width: 761px) and (max-width: 960px) {

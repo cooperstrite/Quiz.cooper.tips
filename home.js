@@ -1,9 +1,6 @@
 import { multipleChoiceTemplates, shuffleArray } from './biodiversity.js';
 import { getProgress, recordChallenge, storageAvailable } from './progress.js?v=2';
 import { keyTerms, terms } from './cells/terms.js';
-import { diagram } from './cells/art.js';
-
-document.getElementById('cell-thumbnail').src = diagram('animal');
 
 const challenge = document.getElementById('challenge-dialog');
 const subjectLabel = document.getElementById('challenge-subject');
