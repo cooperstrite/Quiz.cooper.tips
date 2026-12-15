@@ -1,8 +1,8 @@
 # Quiz.cooper.tips
 
-Science practice for grades 7–8. The home page links to Biodiversity and Cells. Chemistry is a placeholder.
+Science practice for grades 7–8. The home page links to Biodiversity and Cells. Chemistry is marked **Coming soon**.
 
-Run `python3 -m http.server 8052 --bind 127.0.0.1` in the project directory and open [the local preview](http://127.0.0.1:8052/). Use HTTP so the browser can load the JavaScript modules. This static site has no build step. Run `node --test tests/cells.mjs` with a recent Node.js release to check the study materials, media, experiment rules and question pools.
+Run `python3 -m http.server 8052 --bind 127.0.0.1` in the project directory and open [the local preview](http://127.0.0.1:8052/). Use HTTP so the browser can load the JavaScript modules. This static site has no build step. Run `node --test tests/*.mjs` with a recent Node.js release to check the study materials, media, experiment rules and question pools.
 
 ## Study activities
 
@@ -18,13 +18,22 @@ Run `python3 -m http.server 8052 --bind 127.0.0.1` in the project directory and 
 - [The optional challenge](cells.html#challenge) has its own six 3D views, 30 terms, matching and quiz. Regular study includes the 25 key words and 23 additional regular terms. The optional terms stay in their own collection.
 - The quiz settings and scores for each activity stay separate in browser storage. The theme applies across subjects. Experiment notes are kept while the experiments page is open.
 
+## Chemistry (paused)
+
+The draft stays in `chemistry/`. The homepage excludes Chemistry from Quick challenge and My progress while the unit is paused.
+- The periodic table covers 118 elements. Find an element by name, symbol or number, or highlight a family or study list. Select a tile to see a neutral atom, definition, example and element data. The speaker plays each name in the same voice as Cells on the table, flashcards and quiz feedback. On phones, choose **Tiles** or **Full table**.
+- Flashcards follow the teacher’s order for Lists 1 and 2, each with 20 elements. List 3 contains all 118 in atomic number order. Students can shuffle a deck or repeat cards they marked **Study again**.
+- The practice quiz defaults to one question per element. Choose a shorter round, multiple choice or typing, and any combination of five formats. Table questions use the table in either answer mode. Spelling feedback accepts small mistakes in names and common US and UK variants. Chemical symbols require correct capitalization.
+- The browser saves the current round, completed scores and mastery by list. Each checked answer counts toward two consecutive successes for mastery. Review and retry rounds update mastery without replacing the original score. No answers are sent to a server.
+- The unit uses local data in `chemistry/elements.js`. Atomic numbers, element families and shell populations follow [PubChem](https://pubchem.ncbi.nlm.nih.gov/periodic-table/), with [NIST’s lawrencium configuration](https://physics.nist.gov/cgi-bin/Elements/elInfo.pl?element=103). Atomic weights use the [CIAAW abridged table](https://www.ciaaw.org/abridged-atomic-weights.htm). A dash indicates there is no standard atomic weight. Electron paths are schematic and the heaviest elements have predicted properties. Each profile links to the [Royal Society of Chemistry](https://periodic-table.rsc.org/) for further study.
+
 ## Graphics and audio
 
 The [Three.js](https://threejs.org/) renderer and its [MIT license](cells/vendor/three-LICENSE.txt) are bundled locally. WebGL 2 powers the cutaways, movement and guided demonstrations. Devices without WebGL get simpler diagrams. Colors, sizes, travel paths and timings illustrate concepts. The experiments show relative changes in simplified models.
 
 The [animal](cells.html#explore/animal/diagram) and [plant](cells.html#explore/plant/diagram) reference plates are fixed views of the Three.js models. They work without WebGL. The close-up of the nucleus shares its markers with the whole cell and class review. After changing geometry, materials or marker coordinates, run `node scripts/render-diagrams.cjs` with the preview server running and Playwright and Chromium installed. The script regenerates the three WebP files and their projected marker coordinates. A different preview URL may be passed as its first argument.
 
-[Image prompts and filenames](cells/images/PROMPTS.md) document the AI-generated reconstructions. The site uses locally stored neural pronunciation clips generated with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), with browser speech as a fallback. The vocabulary pages link to the science references.
+[Image prompts and filenames](cells/images/PROMPTS.md) document the AI-generated reconstructions. Cells and Chemistry use [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) with the `af_heart` voice at 0.92× speed. Recordings are stored in `cells/audio` by term ID and `chemistry/audio` by atomic number. The browser loads a recording when the speaker is tapped and uses device speech only if playback fails. The vocabulary pages link to the science references.
 
 ## Interpreting the cell models
 

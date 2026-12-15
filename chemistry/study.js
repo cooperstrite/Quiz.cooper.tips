@@ -1,0 +1,158 @@
+import { elements, byNumber, lists, aliases, families } from './elements.js';
+
+export function shuffle(values) {
+  const copy = [...values];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+const memory = new Map();
+export let storageAvailable = true;
+export function read(key, fallback) {
+  if (memory.has(key)) return memory.get(key);
+  try { return JSON.parse(localStorage.getItem('chemistry-' + key)) ?? fallback; }
+  catch { storageAvailable = false; return fallback; }
+}
+export function save(key, value) {
+  try {
+    if (value === null) localStorage.removeItem('chemistry-' + key);
+    else localStorage.setItem('chemistry-' + key, JSON.stringify(value));
+    memory.delete(key);
+  } catch {
+    storageAvailable = false;
+    memory.set(key, value);
+  }
+}
+
+export function elementPool(scope) {
+  return lists[scope].map(byNumber);
+}
+
+export function searchElements(text, pool = elements) {
+  const q = text.trim().toLowerCase();
+  if (!q) return pool;
+  if (/^#?\d+$/.test(q)) return pool.filter(e => e.number === Number(q.replace('#','')));
+  const match = e => e.symbol.toLowerCase() === q || e.name.toLowerCase() === q;
+  return pool.filter(e => match(e) || e.name.toLowerCase().includes(q) || aliases[e.number]?.includes(q)
+    || e.symbol.toLowerCase().startsWith(q)).sort((a,b) => Number(match(b))-Number(match(a)));
+}
+
+export function quickQuestion(number) {
+  const element = byNumber(number);
+  const scope = lists[1].includes(number) ? 1 : lists[2].includes(number) ? 2 : 3;
+  const others = shuffle(elementPool(scope).filter(e => e.number !== number)).slice(0,3);
+  return {
+    prompt: `Which element has the symbol ${element.symbol}?`,
+    choices: [element.name, ...others.map(e => e.name)],
+    answer: element.name,
+    explanation: `${element.name} has ${number} ${number===1?'proton':'protons'}. ${element.detail}`,
+  };
+}
+
+export const types = {
+  name: 'Name the element', symbol: 'Give the symbol', number: 'Atomic number',
+  clue: 'Use a definition', locate: 'Find on the table',
+};
+export const prompts = {
+  name: e => 'Which element has this symbol?',
+  symbol: e => `What is the symbol for ${e.name.toLowerCase()}?`,
+  number: e => `What is the atomic number of ${e.name.toLowerCase()}?`,
+  clue: e => 'Which element fits this definition?',
+  locate: e => `Find ${e.name.toLowerCase()} on the table.`,
+};
+export const answerText = (format, e) => format === 'number' ? String(e.number) :
+  ['symbol','locate'].includes(format) ? e.symbol : e.name;
+
+// Store element IDs and the presentation order so an interrupted quiz can
+// be resumed with the same options. Every target occurs once per full round.
+export function makeRound({ scope, count, formats, write, review }) {
+  const pool = lists[scope];
+  const targets = shuffle(review ? pool.filter(n => review.includes(n)) : pool).slice(0,count);
+  const selected = Object.keys(types).filter(t => formats.includes(t));
+  if (!selected.length || !targets.length) throw new Error('Choose elements and a question type.');
+  let rotation = [];
+  const questions = targets.map(number => {
+    if (!rotation.length) rotation = shuffle(selected);
+    const format = rotation.pop();
+    const choices = write || format==='locate' ? [] :
+      shuffle([number,...shuffle(pool.filter(n => n!==number)).slice(0,3)]);
+    return { number, format, choices };
+  });
+  return { scope:String(scope), questions, write, answers:[], review:Boolean(review), position:0 };
+}
+
+export function validRound(round) {
+  if (!round || !['1','2','3'].includes(round.scope) || typeof round.write!=='boolean') return false;
+  const { questions, position, answers, scope } = round;
+  if (!Array.isArray(questions) || !Array.isArray(answers) || !Number.isInteger(position) ||
+     position < 0 || position >= questions.length || (position !== answers.length && position + 1 !== answers.length)) return false;
+  const belongs = number => lists[scope].includes(number);
+  return questions.every(q => q && belongs(q.number) && Object.hasOwn(types,q.format)
+    && Array.isArray(q.choices) && q.choices.every(belongs)
+    && (round.write || q.format==='locate' || (q.choices.length===4 && q.choices.includes(q.number))))
+    && answers.every(a => a && typeof a.text==='string' && typeof a.correct==='boolean');
+}
+
+function oneEdit(a,b) {
+  if (Math.abs(a.length-b.length)>1) return false;
+  if (a.length<b.length) return oneEdit(b,a);
+  let i = 0;
+  while (i<b.length && a[i]===b[i]) i++;
+  if (a.length>b.length) return a.slice(i+1)===b.slice(i);
+  return a.slice(i+1)===b.slice(i+1) ||
+    (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+}
+
+export function grade(q, value) {
+  const e = byNumber(q.number);
+  const text = value.trim();
+  const target = answerText(q.format,e);
+  const lower = text.toLowerCase();
+  if (q.format==='number') return { text, correct:/^\d+$/.test(text) && Number(text)===e.number };
+  if (['symbol','locate'].includes(q.format)) {
+    return { text, correct:text===target, capitalization:lower===target.toLowerCase() && text!==target };
+  }
+  const names = [target.toLowerCase(),aliases[e.number]].filter(Boolean);
+  if (names.includes(lower)) return { text, correct:true };
+  // Never turn a different element (e.g. radon vs radium) into a correct answer.
+  const typo = /^[a-z]{4,}$/.test(lower) && names.some(name => name.length>=5 && oneEdit(name,lower))
+    && !elements.some(other => other.name.toLowerCase()===lower || aliases[other.number]===lower);
+  return { text, correct:typo, typo };
+}
+
+export function explain(q, answer) {
+  const e = byNumber(q.number);
+  const other = elements.find(item => answerText(q.format,item)===answer.text && item.number!==e.number);
+  const main = q.format==='number' ?
+    `${e.name} has ${e.number} ${e.number===1?'proton':'protons'} in its nucleus. The proton count is the atomic number.` :
+    q.format==='locate' ? `${e.symbol} is in period ${e.period}${e.group?', group '+e.group:', in the '+families[e.family].toLowerCase()+' row'}.` :
+    `${e.name} (${e.symbol}) is element ${e.number}.`;
+  const contrast = answer.capitalization ? 'Only the first letter of an element symbol is uppercase. ' :
+    other && !answer.correct ? `${other.name} has symbol ${other.symbol} and atomic number ${other.number}. ` : '';
+  return contrast + main + ' ' + e.detail;
+}
+
+export function record(scope, number, correct) {
+  const progress = read('progress-'+scope,{});
+  const prev = progress[number];
+  const streak = correct ? Math.min(2,(prev?.streak || 0)+1) : 0;
+  progress[number] = { streak, attempts:(prev?.attempts || 0)+1 };
+  save('progress-'+scope,progress);
+  return streak;
+}
+
+export function finishRound(round) {
+  const right = round.answers.filter(a => a.correct).length;
+  const percent = Math.round(100 * right / round.questions.length);
+  if (!round.review) {
+    for (const key of ['score','score-'+round.scope]) {
+      const stats = read(key,{});
+      save(key,{last:percent,best:Math.max(stats.best || 0,percent),completed:(stats.completed || 0)+1});
+    }
+  }
+  save('round',null);
+  return { right, percent };
+}

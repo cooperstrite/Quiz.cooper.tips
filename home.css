@@ -62,8 +62,9 @@ h1 em {
   aspect-ratio: 2 / 3;
   filter: drop-shadow(0 10px 10px #0f234723);
 }
+/* WebKit replaces the front images if they receive generated content. */
+.deck::before, .deck::after { content: ""; }
 .deck::before, .deck::after, .front {
-  content: "";
   display: block;
   position: absolute;
   inset: 0;

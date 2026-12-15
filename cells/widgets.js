@@ -1,6 +1,7 @@
+import { playPronunciation } from '../pronunciation.js';
 import { displayName, terms } from './terms.js';
-
 import { extension } from './extension.js';
+export { stopSpeech } from '../pronunciation.js';
 
 const icons = {
   speak: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
@@ -23,7 +24,7 @@ export const iconButton = (action, name, title) =>
   `<button class="square" data-action="${action}" type="button" title="${title}" aria-label="${title}">${icon(name)}</button>`;
 export function speaker(id) {
   const label = extension[id]?.name || displayName(id);
-  return `<button type="button" class="speak square" data-say="${id}" aria-label="Pronounce ${label}" title="Hear ${label}">${icon('speak')}</button>`;
+  return `<button type="button" class="speak square" aria-pressed="false" data-say="${id}" aria-label="Pronounce ${label}" title="Hear ${label}">${icon('speak')}</button>`;
 }
 
 const spoken = {
@@ -33,65 +34,11 @@ const spoken = {
   dna:'D N A', rna:'R N A', atp:'A T P',
   daphnia:'Water flea. Daphnia.', tardigrade:'Water bear. Tardigrade.',
 };
-let activeSpeech;
-let audio;
-export function stopSpeech() {
-  if (audio) {
-    audio.pause();
-    audio.button.classList.remove('speaking');
-    audio = null;
-  }
-  if (activeSpeech) {
-    activeSpeech.button.classList.remove('speaking');
-    activeSpeech = null;
-    window.speechSynthesis.cancel();
-  }
-}
-export function pronounce(button) {
-  const same = (audio || activeSpeech)?.button === button;
-  stopSpeech();
-  if (same) return;
-  document.getElementById('voice-notice').hidden = true;
-  const clip = new Audio(new URL('./audio/' + button.dataset.say + '.mp3', import.meta.url));
-  clip.button = button;
-  audio = clip;
-  button.classList.add('speaking');
-  clip.onended = () => {
-    if (clip === audio) stopSpeech();
-  };
-  clip.play().catch(() => {
-    if (clip !== audio) return;
-    stopSpeech();
-    useBrowserVoice(button);
-  });
-}
 
-function useBrowserVoice(button) {
+export function pronounce(button) {
   const id = button.dataset.say;
-  const synth = window.speechSynthesis;
-  const failure = () => {
-    const notice = document.getElementById('voice-notice');
-    notice.hidden = false;
-    notice.textContent = 'Speech is unavailable. Enable an English voice on this device to hear pronunciations.';
-  };
-  if (!synth || !window.SpeechSynthesisUtterance) return failure();
-  const same = activeSpeech?.button === button;
-  stopSpeech();
-  if (same) return;
-  document.getElementById('voice-notice').hidden = true;
-  const voice = new SpeechSynthesisUtterance(spoken[id] || extension[id]?.name || terms[id].name);
-  voice.lang = 'en-US';
-  voice.rate = .82;
-  voice.voice = synth.getVoices().find(v => v.lang === 'en-US' && v.default) || null;
-  activeSpeech = { voice, button };
-  button.classList.add('speaking');
-  voice.onend = voice.onerror = event => {
-    if (activeSpeech?.voice !== voice) return;
-    button.classList.remove('speaking');
-    activeSpeech = null;
-    if (event.type === 'error' && !['interrupted','canceled'].includes(event.error)) failure();
-  };
-  synth.speak(voice);
+  const url = new URL('./audio/' + id + '.mp3', import.meta.url);
+  playPronunciation(button, url, spoken[id] || extension[id]?.name || terms[id].name);
 }
 
 export function loadValue(key, fallback) {
