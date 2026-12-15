@@ -1,6 +1,6 @@
 import { terms, ids, keyTerms, shuffled } from './terms.js';
 import { extension } from './extension.js';
-import { partsFor, nuclear } from './layout.js';
+import { partsFor, nuclear, reviewLabels } from './layout.js';
 
 const pond = ids.filter(id=>terms[id].group==='Pond life');
 const kinds = ['plant','animal','fungus','protist'];
@@ -8,12 +8,7 @@ const sampleDefinitions = ['organelle','nucleolus','membrane','smooth','cytoplas
   'nucleoplasm','wall','lysosome','ribosomes','prokaryote','nucleus','cell','envelope',
   'eukaryote','mitochondria','chloroplast','vacuole','chromosomes'];
 // The source text has no picture key. These letters and numbers refer to our models.
-const labels = {
-  animal:{ A:'membrane', B:'rough', C:'nucleus', D:'mitochondria', E:'golgi',
-    G:'nucleolus', I:'ribosomes', K:'smooth', L:'lysosome' },
-  plant:{ 1:'wall', 2:'chloroplast', 3:'vacuole', 4:'mitochondria', 8:'nucleus', 9:'golgi', 10:'rough' },
-};
-const labelQuestions = Object.entries(labels).flatMap(([type,keys])=>
+const labelQuestions = Object.entries(reviewLabels).flatMap(([type,keys])=>
   Object.entries(keys).map(([label,id])=>({format:'label',type,id,label})));
 const interactive = ['animal','plant'].flatMap(type=>partsFor(type)
   .filter(id=>!nuclear[id] && id!=='cytoplasm').map(id=>({format:'interactive',type,id})));

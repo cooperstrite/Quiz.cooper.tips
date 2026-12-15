@@ -1,101 +1,143 @@
-import { diagram } from './art.js';
 import { shortName } from './terms.js';
+import { reviewLabels } from './layout.js';
+import { points } from './diagrams/points.js';
 
-const jobs={
-  nucleus:'Directs cell activities',rough:'Processes new proteins',smooth:'Makes lipids',
-  mitochondria:'Supply energy as ATP',golgi:'Sorts and packages cargo',
-  membrane:'Controls what crosses',wall:'Gives the cell support',
-  vacuole:'Stores water and solutes',lysosome:'Digests worn-out parts',ribosomes:'Builds proteins',
-  cytoplasm:'Surrounds the nucleus',envelope:'Controls nuclear traffic',
-  nucleolus:'Makes ribosome parts',nucleoplasm:'Fluid inside the nucleus',
-  chromosomes:'Carry DNA instructions',chloroplast:'Uses light to make sugars',
+export const jobs={
+  nucleus:'Stores DNA and directs cell activities',rough:'Folds and processes new proteins',
+  smooth:'Makes lipids',mitochondria:'Make ATP from energy in food',
+  golgi:'Sorts and packages proteins and lipids',membrane:'Controls what enters and leaves',
+  wall:'Supports and protects the cell',vacuole:'Stores water and dissolved substances',
+  lysosome:'Digests waste and old cell parts',ribosomes:'Builds proteins',
+  cytoplasm:'Holds structures outside the nucleus',envelope:'Controls what enters and leaves the nucleus',
+  nucleolus:'Assembles ribosome parts',nucleoplasm:'Fluid inside the nucleus',
+  chromosomes:'Carry instructions in DNA',chloroplast:'Uses light energy to make sugars',
 };
-// Keep the reference points independent of the live model's orientation.
-const labelRows=plant=>[
-  [['rough',438,150],['smooth',364,218],['envelope',390,288],['chromosomes',437,316],
-    ['nucleolus',499,316],plant?['mitochondria',401,413]:['lysosome',401,413],['cytoplasm',425,474]],
-  [plant?['chloroplast',658,123]:['mitochondria',658,123],['ribosomes',584,189],['nucleoplasm',502,266],
-    ['nucleus',532,287],['vacuole',688,311],['golgi',612,444],
-    ['membrane',plant?812:695,plant?434:508],...(plant?[['wall',713,525]]:[])],
-];
-const draw=(id,x,y,k,angle=0)=>`<image href="${diagram(id)}" x="-80" y="-55" width="160" height="110" transform="translate(${x} ${y}) rotate(${angle}) scale(${k})"/>`;
-const line=(id,x,y,side,position,n)=>{
-  const x0=side?890:230,elbow=side?851:269,y0=position;
-  const tx=side?903:217, align=side?'start':'end';
-  return `<g role="button" class="part-label" data-label="${id}" tabindex="0">
-    <path d="M${x0} ${y0}H${elbow}L${x} ${y}" fill="none"/>
-    <circle cx="${x}" cy="${y}" r="5"/>
-    <g text-anchor="${align}" transform="translate(${tx} ${y0})">
-      <rect x="${side?-7:-208}" y="-31" width="215" height="62" rx="12"/>
-      <text class="answer" y="-3">${shortName(id)}</text>
-      <text class="job answer" y="18">${jobs[id]}</text>
-      <text class="guess" y="7">${n} · Reveal</text>
-    </g></g>`;
+
+// Keep the same marker when moving between the reference and the review.
+const additional={
+  animal:{F:'vacuole',H:'cytoplasm',J:'envelope',M:'chromosomes',N:'nucleoplasm'},
+  plant:{5:'membrane',6:'smooth',7:'ribosomes',11:'cytoplasm',12:'envelope',13:'chromosomes',14:'nucleoplasm',15:'nucleolus'},
 };
-function illustration(plant){
-  let n=0;
-  const rows=labelRows(plant);
-  const labels=rows.map((side,s)=>side.map(([id,x,y],i)=>line(id,x,y,s,40+516*i/(side.length-1),++n)).join('')).join('');
-  const cell=plant?`<rect x="294" y="71" width="532" height="454" rx="57" fill="url(#plant-fluid)" stroke="#6fa642" stroke-width="17"/>
-    <rect x="308" y="85" width="504" height="426" rx="42" stroke="#27806b" stroke-width="5" fill="url(#grain)"/>`:
-    `<path id="animal-edge" d="M552 58 C691 52 824 126 824 290 S739 530 562 537 C400 545 289 439 294 287 S426 67 552 58Z" fill="url(#animal-fluid)" stroke="#267ba9" stroke-width="9"/>
-    <path d="M552 58 C691 52 824 126 824 290 S739 530 562 537 C400 545 289 439 294 287 S426 67 552 58Z" stroke="#d8fdff" stroke-width="2" fill="url(#grain)"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="atlas" viewBox="0 0 1120 596" aria-label="${plant?'Plant':'Animal'} cell diagram">
-    <defs>
-      <radialGradient id="plant-fluid"><stop stop-color="#f5ffe4"/><stop offset="1" stop-color="#c6ebaf"/></radialGradient>
-      <radialGradient id="animal-fluid"><stop stop-color="#f2fbff"/><stop offset="1" stop-color="#9eddeb"/></radialGradient>
-      <pattern id="grain" width="47" height="37" patternUnits="userSpaceOnUse"><g fill="#216899" opacity=".18">
-        <circle cx="19" cy="25" r="2"/><circle cx="41" cy="4" r="3"/><circle cx="4" cy="12" r="1.6"/></g></pattern>
-    </defs>
-    ${cell}
-    <g stroke="#4280a1" stroke-width="2" fill="none" opacity=".16">
-    ${Array.from({length:13},(_,i)=>`<path d="M${346+i*14} ${230+i*11} Q${437+i*31} ${415-i*18} ${723-i*18} ${449-i*18}"/>`).join('')}
-    </g>
-    ${draw('rough',460,156,1.33,-13)}
-    ${draw('smooth',362,224,.87,67)}
-    ${draw('nucleus',477,304,1.97)}
-    ${draw('golgi',602,443,1.22,7)}
-    ${draw(plant?'mitochondria':'lysosome',407,416,plant?.91:.87)}
-    ${draw(plant?'chloroplast':'mitochondria',655,136,1.12,18)}
-    ${draw('vacuole',686,302,plant?2.26:1.17)}
-    ${draw('mitochondria',734,plant?426:399,plant?.72:.8,61)}
-    ${plant?draw('chloroplast',357,141,.71,-17)+draw('chloroplast',486,477,.75,32):
-      draw('mitochondria',486,476,.78,39)+draw('lysosome',736,213,.52)}
-    ${Array.from({length:9},(_,i)=>draw('ribosomes',584+28*Math.sin(i*2.4)*Math.sqrt(i),189+19*Math.cos(i*2.4)*Math.sqrt(i),.205,i*31)).join('')}
-    ${labels}
-    </svg>`;
+export function diagramKey(type){
+  const labels={...reviewLabels[type],...additional[type]};
+  return Object.fromEntries(Object.entries(labels).map(([marker,id])=>[id,marker]));
+}
+
+// Render the same information as side labels on large screens and a key below
+// the specimen on small screens.
+export const sides={
+  animal:[['rough','smooth','membrane','lysosome','cytoplasm'],['ribosomes','mitochondria','nucleus','vacuole','golgi']],
+  plant:[['rough','nucleus','membrane','smooth','golgi'],['ribosomes','chloroplast','wall','vacuole','cytoplasm','mitochondria']],
+  nucleus:[['envelope','chromosomes'],['nucleoplasm','nucleolus']],
+};
+
+function plate(name,key) {
+  const groups=sides[name];
+  const ids=groups.flat();
+  const sorted=[...ids].sort((a,b)=>key[a].localeCompare(key[b],'en',{numeric:true}));
+  const side=(group,index)=>`<div class="plate-side ${index?'side-right':'side-left'}">
+    ${group.map(id=>`<button class="part-label" data-label="${id}" style="--key-order:${sorted.indexOf(id)+1}">
+      <b>${key[id]}</b>
+      <span class="answer"><strong>${shortName(id)}</strong><span>${jobs[id]}</span></span>
+      <span class="guess">Reveal answer</span>
+    </button>`).join('')}</div>`;
+  const src=new URL('./diagrams/'+name+'.webp',import.meta.url);
+  const title=name==='nucleus'?'Nucleus':name==='plant'?'Plant cell':'Animal cell';
+  return `<div class="plate ${name}">
+    <div class="plate-picture">
+      <img src="${src}" width="${name==='nucleus'?1200:2160}" height="${name==='nucleus'?1200:1620}" alt="${title} in cross section. Each marker matches a label."/>
+      ${sorted.map(id=>{
+        const [x,y]=points[name][id];
+        return `<button class="plate-point" data-point="${id}" style="left:${x}%;top:${y}%" aria-label="Part ${key[id]}">${key[id]}</button>`;
+      }).join('')}
+    </div>
+    <svg class="plate-lines" aria-hidden="true">${ids.map(id=>`<path data-to="${id}"/>`).join('')}</svg>
+    <output class="revealed-name" hidden></output>
+    ${groups.map(side).join('')}
+  </div>`;
 }
 
 export function showDiagram(root,type) {
-  root.innerHTML=`<section class="panel atlas-panel">
-    <div class="line"><h2>${type==='plant'?'Plant':'Animal'} cell diagram</h2>
-      <button class="btn secondary test-labels" aria-pressed="false">Hide labels</button></div>
-    <p>${type==='plant'?'Find the green chloroplasts, rigid outer wall and large central vacuole.':'Notice the flexible membrane and small storage sacs. Look inside the purple nucleus.'} Select a label for its vocabulary entry.</p>
-    <p class="scroll-note">Swipe across the diagram to see both sides.</p>
-    <div class="atlas-frame" tabindex="0">${illustration(type==='plant')}</div>
-    <p class="scale-note">Structures are enlarged for study. Thin lines connect each part to its main job.</p>
+  const plant=type==='plant';
+  const key=diagramKey(type);
+  root.innerHTML=`<section class="atlas-panel">
+    <div class="plate-title line">
+      <div><h2>${plant?'Plant':'Animal'} cell diagram</h2>
+      <p>${plant?'Look for the rigid wall, green chloroplasts and large central vacuole.':'Look for the flexible membrane, small storage sacs and purple nucleus.'}</p></div>
+      <button class="btn secondary test-labels" aria-pressed="false">Hide labels</button>
+    </div>
+    <p class="plate-hint" role="status"></p>
+    ${plate(type,key)}
+    <div class="plate-title line"><div><h2>Inside the nucleus</h2>
+      <p>Both cell types have a nucleus. The close-up shows four parts of it.</p></div>
+      <button class="text-link toggle-nuclear" aria-pressed="false">Hide labels</button>
+    </div>
+    ${plate('nucleus',key)}
+    <p class="scale-note">Colors and sizes are illustrative. Cells contain many more ribosomes than shown here. ${plant?'This example is a green leaf cell. In mature plant cells the central vacuole can fill most of the cell.':'This example is an animal cell with a nucleus. Specialized cells can look different.'}</p>
   </section>`;
-  const toggle=root.querySelector('.test-labels');
-  const text=root.querySelector('p'),initial=text.textContent;
-  const labels=root.querySelectorAll('[data-label]');
+  const hints=root.querySelector('.plate-hint');
+  const toggles=root.querySelectorAll('.test-labels,.toggle-nuclear');
+  const plates=root.querySelectorAll('.plate');
   let testing=false;
-  function update(label,hidden) {
-    label.classList.toggle('hide-answer',hidden);
-    label.setAttribute('aria-label',hidden?label.querySelector('.guess').textContent:'Study '+shortName(label.dataset.label));
+  const pairs=[];
+  for(const figure of plates) {
+    for(const label of figure.querySelectorAll('[data-label]')) {
+      const id=label.dataset.label;
+      const point=figure.querySelector(`[data-point="${id}"]`);
+      const line=figure.querySelector(`[data-to="${id}"]`);
+      const pair={label,point,line,id,figure};
+      pairs.push(pair);
+      const highlight=on=>{
+        for(const el of [label,point,line])el.classList.toggle('lit',on);
+      };
+      for(const el of [label,point]){
+        el.onpointerenter=()=>highlight(true);
+        el.onpointerleave=()=>highlight(false);
+        el.onfocus=()=>highlight(true);
+        el.onblur=()=>highlight(false);
+        el.onclick=()=>{
+          if(!testing){location.hash='vocabulary/'+id;return;}
+          const hidden=!label.classList.contains('hide-answer');
+          hide(pair,hidden);
+          const note=figure.querySelector('.revealed-name');
+          note.hidden=hidden;
+          note.textContent=hidden?'':point.textContent+' · '+shortName(id)+' — '+jobs[id];
+          connect();
+        };
+      }
+    }
   }
-  toggle.onclick=()=>{
-    testing=!testing;
-    toggle.setAttribute('aria-pressed',testing);
-    toggle.textContent=testing?'Show all labels':'Hide labels';
-    text.textContent=testing?'Name each numbered part, then select its number to check your answer. Select it again to hide the answer.':initial;
-    labels.forEach(label=>update(label,testing));
-  };
-  labels.forEach(label=>{
-    update(label,false);
-    label.onclick=()=>{
-      if(testing)update(label,!label.classList.contains('hide-answer'));
-      else location.hash='vocabulary/'+label.dataset.label;
-    };
-    label.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();label.onclick();}};
-  });
+  function connect(){
+    for(const {label,point,line,figure} of pairs){
+      const base=figure.getBoundingClientRect(),a=label.getBoundingClientRect(),b=point.getBoundingClientRect();
+      const left=label.parentNode.classList.contains('side-left');
+      const x=(left?a.right:a.left)-base.left,y=a.top+a.height/2-base.top;
+      const end=b.left+b.width/2-base.left,fy=b.top+b.height/2-base.top;
+      line.setAttribute('d',`M${x} ${y} h${left?10:-10} L${end} ${fy}`);
+    }
+  }
+  const resize=new ResizeObserver(connect);
+  plates.forEach(figure=>resize.observe(figure));
+  function hide({label,point,id},hidden){
+    label.classList.toggle('hide-answer',hidden);
+    point.classList.toggle('revealed',testing&&!hidden);
+    const description=hidden?'Reveal part '+point.textContent:(testing?'Hide ':'Study ')+shortName(id);
+    for(const el of [label,point])el.setAttribute('aria-label',description);
+    if(!hidden)label.setAttribute('aria-description',jobs[id]);
+    else label.removeAttribute('aria-description');
+  }
+  function update(){
+    toggles.forEach(toggle=>{
+      toggle.textContent=testing?'Show all labels':'Hide labels';
+      toggle.setAttribute('aria-pressed',testing);
+    });
+    hints.textContent=testing?'Name a marked part, then select it to reveal the answer. Select it again to hide it.':
+      'Select a label or marker to open its definition. Hide the labels to test yourself.';
+    root.querySelectorAll('.revealed-name').forEach(el=>el.hidden=true);
+    pairs.forEach(pair=>hide(pair,testing));
+    connect();
+  }
+  toggles.forEach(toggle=>toggle.onclick=()=>{testing=!testing;update();});
+  update();
+  return ()=>resize.disconnect();
 }

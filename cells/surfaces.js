@@ -30,9 +30,20 @@ export function surfaceFactory(random) {
       transparent:opacity<1, depthWrite:opacity===1, side:T.DoubleSide,
       vertexShader:`
         varying vec3 local, n, eye;
+        #ifdef OSMOTIC_OUTLINE
+          uniform vec3 cellStress;
+        #endif
         void main(){
           local=position;
-          vec4 mv=modelViewMatrix*vec4(position,1.);
+          vec3 displaced=position;
+          #ifdef OSMOTIC_OUTLINE
+            float a=atan(position.y*1.35,position.x);
+            float wrinkle=.07*sin(13.*a)+.046*cos(21.*a+.4)+.027*sin(36.*a);
+            displaced.xy*=1.+cellStress.x*wrinkle*smoothstep(1.,3.,length(position.xy));
+            displaced.z+=cellStress.x*.17*cos(17.*a);
+            displaced.z*=1.+cellStress.z*.38;
+          #endif
+          vec4 mv=modelViewMatrix*vec4(displaced,1.);
           n=normalMatrix*normal;
           eye=mv.xyz;
           gl_Position=projectionMatrix*mv;
@@ -43,10 +54,18 @@ export function surfaceFactory(random) {
         uniform float amount,alpha;
         uniform bool inside;
         varying vec3 local,n,eye;
+        #ifdef OSMOTIC_OUTLINE
+          uniform vec3 cellStress;
+        #endif
         vec2 sampleGrain(vec3 v){
           return texture2D(grain, v.xy + v.z * vec2(.47,.61)).rg;
         }
         void main(){
+          #ifdef OSMOTIC_OUTLINE
+            // Open one irregular tear at the rim, leaving the rest intact.
+            float slit=abs(local.y-.24-.11*sin(local.x*22.)-.055*sin(local.z*14.));
+            if(cellStress.y>0. && local.x>4.91-1.41*cellStress.y && slit<1.24*cellStress.y)discard;
+          #endif
           vec3 normal=normalize(n);
           if(normal.z<0.) normal=-normal;
           vec2 folds=sampleGrain(local*.086);

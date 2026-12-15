@@ -248,7 +248,7 @@ const energy=model('Mitochondrion',{
 
 const bacteria=model('Bacterium',{
   plasmids:[-2.76,.35,.16,0xf35b91],pili:[-2.61,2.32,-.14,0x49c3bf],
-  capsule:[2.47,1.71,.01,0xedb84c],flagellum:[4.08,.1,.01,0x51d4d3],
+  capsule:[1.54,1.69,.04,0xedb84c],flagellum:[1.48,.465*sin(5),.465*cos(5),0x51d4d3],
   mesosomes:[-1.41,-1.09,.25,0xd55234],
 },[['pili',0,.2],['plasmids',0,.66],['capsule',1,.25],['flagellum',1,.68]],ctx=>{
   const {root,group,tube,bead,movers,rand,mesh,surface}=ctx;
@@ -278,9 +278,8 @@ const bacteria=model('Bacterium',{
   for(const [x,y] of [[-2.76,.35],[1.37,-.61],[.46,.99]]){
     tube(rings,sequence(48,t=>[x+.37*cos(t*tau),y+.26*sin(t*tau),.15+.11*sin(t*11)]),.06,0xff5693,true);
   }
-  const tail=group(root,[0,0,0],'flagellum');
-  const helix=group(tail,[2.37,0,0]);
-  tube(helix,sequence(97,t=>[t*3.1-.07,t*.93*sin(t*10),t*.93*cos(t*10)]),.067,0x68dfd4);
+  const helix=group(root,[2.37,0,0],'flagellum');
+  tube(helix,sequence(98,t=>[t*3.1-.07,t*.93*sin(t*10),t*.93*cos(t*10)]),.067,0x68dfd4);
   movers.push(t=>helix.rotation.x=t*2.42);
   // A historical preparation artifact is only drawn in its comparison view.
   const artifact=group(root,[0,0,0],'mesosomes');

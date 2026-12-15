@@ -46,6 +46,8 @@ html { min-height: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background: var(--page) radial-gradient(var(--dots) .85px, transparent 1px) center top / 22px 22px;
   color: var(--ink);
   font: 450 16px/1.5 "DM Sans", system-ui, sans-serif;
@@ -73,13 +75,21 @@ button:disabled { cursor: default; }
 }
 
 .site-header {
+  width: 100%;
   max-width: 1264px;
-  margin: auto;
+  margin: 0 auto;
   padding: 28px 52px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.site-credit {
+  margin: auto auto 0;
+  color: var(--muted);
+  font-size: .82rem;
+  padding: 0 16px 22px;
+  text-align: center;
 }
 .brand, .tools, .tool, .btn {
   display: inline-flex;

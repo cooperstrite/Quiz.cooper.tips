@@ -12,7 +12,7 @@ export function makeSection(kit,id,type) {
   const {root,group,mesh,surface,egg,bead,tube,rand,movers}=kit;
   const cap=group(root,[0,0,0]);
   const landmarks=[];
-  const mark=(at,label,text)=>landmarks.push({at,label,text});
+  const mark=(at,label,text,owner=root)=>landmarks.push({at,label,text,owner});
   let size=.23;
   function shell(width,height,depth,color,lip,options={}){
     const {bend=0,grain=1,inside=color,open=1}=options;
@@ -103,10 +103,15 @@ export function makeSection(kit,id,type) {
   }else if(['nucleus','nucleoplasm','nucleolus'].includes(id)){
     const small=id==='nucleolus';
     size=small?.14:id==='nucleus'?.465:.21;
-    shell(2.96,2.78,2.46,small?0xbd286d:0x7135ac,small?0xfb7391:0xc091f2,{inside:small?0x8a295a:0x462477});
     if(small){
       // The nucleolus has no surrounding membrane. These overlapping granules
       // represent dense regions of RNA and protein within the nucleus.
+      series(3700,(_,i)=>{
+        const a=rand()*tau,d=Math.cbrt(rand()),z=rand()*2-1;
+        const radius=d*Math.sqrt(1-z*z)*(1+.05*cos(5*a));
+        bead(z>0?cap:root,[2.82*radius*cos(a),2.47*radius*sin(a),2.37*d*z],
+          .046+.13*rand(),[0x9d225c,0xe53b76,0xb62d6a,0xff8b9b][i%4]);
+      });
       speckle(2200,2.72,2.45,0xf774a0,0);
       cluster(root,[-1.08,.51,.12],.78,0x8e224b,0xc34269);
       chain(root,series(39,t=>[-1.38+3.45*t,.46+.46*cos(t*12),.56+.18*sin(t*23)]),0x73ddea,.11);
@@ -116,6 +121,7 @@ export function makeSection(kit,id,type) {
       mark([0,.8,.47],'Ribosomal RNA','This strand folds into a shape that helps a ribosome put amino acids together.');
       mark([1.31,-.57,.51],'Ribosome parts','Proteins join the RNA here. The large and small parts leave the nucleus separately.');
     }else{
+      shell(2.96,2.78,2.46,0x7135ac,0xc091f2,{inside:0x462477});
       speckle(1050,2.54,2.29,0xc278e2,-.37);
       series(21,t=>{
         const p=group(root,[2.9*cos(t*tau),2.7*sin(t*tau),.07]);
@@ -137,13 +143,17 @@ export function makeSection(kit,id,type) {
     }
   }else if(['chromosomes','chromatin','nucleosomes','plasmids'].includes(id)){
     size=.134;
-    shell(3.77,2.18,1.48,0x8039ac,0xc082f4,{inside:0x3f256c,grain:.68});
+    // Peel away surrounding material without inventing a membrane around DNA.
+    speckle(490,3.6,2.05,0xae6ed2,1.53,cap);
     speckle(650,3.46,1.87,0x8140be,-.41);
     if(id==='plasmids'){
-      for(const side of [1,-1])chain(root,series(141,t=>{
-        const r=1.42+.13*side*sin(t*52);
-        return [1.77*r*cos(t*tau),r*sin(t*tau),side*.19*cos(t*52)];
-      }),side>0?0x68e1fa:0xf4479e,.093);
+      for(const side of [1,-1]){
+        const path=series(176,t=>{
+          const r=1.42+.13*side*sin(t*8*tau);
+          return [1.77*r*cos(t*tau),r*sin(t*tau),side*.19*cos(t*8*tau)];
+        });
+        chain(root,[...path,path[0]],side>0?0x68e1fa:0xf4479e,.093);
+      }
       mark([-2.48,0,.16],'DNA ring','The ends join into a circle. A plasmid is separate from the main bacterial chromosome.');
       mark([0,1.37,.16],'Two strands','A plasmid usually has two matching DNA strands twisted around each other.');
       mark([1.59,-1.06,.23],'Genes','A section of this DNA can hold instructions for making a protein.');
@@ -158,9 +168,9 @@ export function makeSection(kit,id,type) {
         });
       }
       for(const sign of [-1,1])chain(root,path.map(([x,y,z],i)=>[x+.05*sin(i)*sign,y+.053*cos(i)*sign,z+.032*sign]),sign>0?0x43d2e4:0xd4f8ff,.045);
-      mark([-2.36,.61,.5],'DNA strand','The sequence of chemical letters in DNA stores instructions. The two strands twist around each other.');
+      mark([-2.36,.13,.5],'DNA strand','The sequence of chemical letters in DNA stores instructions. The two strands twist around each other.');
       mark([0,0,.49],'Protein core','Long DNA wraps around groups of proteins called histones. This helps it fit in the nucleus.');
-      mark([2.01,-.71,.5],'Connecting DNA','Short stretches of DNA link the groups together. The chain can fold further to pack a chromosome.');
+      mark([2.06,.21,.5],'Connecting DNA','Short stretches of DNA link the groups together. The chain can fold further to pack a chromosome.');
     }
   }else if(['rough','smooth','golgi'].includes(id)){
     const rough=id==='rough',smooth=id==='smooth',golgi=id==='golgi';

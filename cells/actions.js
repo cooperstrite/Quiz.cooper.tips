@@ -25,7 +25,7 @@ const demos={
   golgi:()=>transfer('golgi','#7d73ed','#e25591'),
   lysosome:()=>base('lysosome')+item('#8b50d8','M10 35L150 70',0,13)+
     repeat(6,i=>item('#8b50d8',`M150 70L260 ${12+21*i}`,0,3)),
-  membrane:()=>'<g transform="rotate(90 150 70)">'+base('membrane')+'</g>'+water(true)+item('#d97fc3','M12 60L112 60L14 88',.3,11),
+  membrane:()=>'<g transform="rotate(90 150 70)">'+base('membrane')+'</g>'+water(true)+water(false)+item('#d97fc3','M12 60L112 60L14 88',.3,11),
   wall:()=>'<rect x="56" y="10" width="188" height="120" rx="26" fill="none" stroke="#418f49" stroke-width="9"/>'+
     '<rect x="62" y="16" width="176" height="108" rx="20" fill="#9ace61"><animate attributeName="rx" values="52;17;17;52" dur="5s" repeatCount="indefinite"/></rect>'+water(true),
   vacuole:()=>'<ellipse cx="150" cy="70" ry="50" fill="#85d8ff" stroke="#3896c3" stroke-width="4"><animate attributeName="rx" values="34;94;94;34" dur="5s" repeatCount="indefinite"/></ellipse>'+
@@ -39,15 +39,15 @@ export const actions = {
   envelope:'An RNA message passes through an opening in the nuclear membrane.',
   nucleolus:'RNA and proteins join together to make ribosome parts.',
   nucleoplasm:'Small molecules move through the fluid around the nucleolus.',
-  mitochondria:'Energy released from food helps make ATP that the cell can use.',
-  chloroplast:'Light powers the process that builds sugar from carbon dioxide and water.',
+  mitochondria:'With oxygen, mitochondria use energy from food to make ATP. Carbon dioxide and water are also produced.',
+  chloroplast:'Light powers the process that builds sugars from carbon dioxide and water. Splitting water releases oxygen.',
   rough:'Proteins enter the folds and leave in tiny transport sacs.',
   smooth:'The smooth tubes make lipids for new membranes.',
   golgi:'The stack sorts incoming proteins and sends them out in packages.',
   lysosome:'Enzymes break large pieces of waste into smaller, reusable parts.',
   membrane:'Water passes through. A larger particle needs help to cross.',
   wall:'The cell pushes outward as water enters. The strong wall limits swelling.',
-  vacuole:'As water enters a plant cell, the central vacuole expands.',
+  vacuole:'A vacuole can expand as water moves into it. Plant cells often have one large central vacuole.',
   ribosomes:'The ribosome links amino acids into a growing protein chain.',
   cytoplasm:'Small structures move through the fluid around the nucleus.',
 };

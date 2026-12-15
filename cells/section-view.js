@@ -23,7 +23,7 @@ export function sectionView({world,camera,cell,origin,build,makeSection,type,id,
     if(obj.isGroup)obj.renderOrder=5;
   });
   world.add(veil,root);
-  const marker=i=>root.localToWorld(new T.Vector3(...landmarks[i].at)).project(camera);
+  const marker=i=>landmarks[i].owner.localToWorld(new T.Vector3(...landmarks[i].at)).project(camera);
   return {
     landmarks,
     project(i) {

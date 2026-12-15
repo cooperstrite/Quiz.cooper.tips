@@ -1,4 +1,5 @@
-import { duration, steps } from './processes.js';
+import { duration, steps, trialSymbols } from './processes.js';
+import { waterState } from './osmosis.js';
 import { moleculeIds } from './molecules.js';
 import { scene } from './scene.js';
 import { diagram } from './art.js';
@@ -32,6 +33,25 @@ function flatScene(canvas,type,blueprint) {
   })):layout[type], pictures={};
 
   let current;
+  function drawSymbol(kind,x,y,z,r) {
+    if(r<.001)return;
+    const circle=(dx,dy,size,color)=>{
+      ctx.fillStyle=color;
+      ctx.beginPath();ctx.arc(x+dx*r,-y-dy*r,size*r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    };
+    ctx.strokeStyle='#0d244f99';ctx.lineWidth=.017;
+    if(kind==='lightRay'){
+      ctx.fillStyle='#ffc81d';ctx.beginPath();ctx.ellipse(x,-y,r,6*r,-.57,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }else if(kind==='oxygen'){
+      circle(0,0,1,'#ed3a30');circle(1.43,.42,1,'#ed3a30');
+    }else if(kind==='carbonDioxide'){
+      circle(0,0,1,'#575568');
+      for(const side of [-1,1])circle(side*1.43,side*.34,.86,'#ed3a30');
+    }else{
+      circle(0,0,1,'#109dfa');
+      for(const side of [-1,1])circle(side*.84,.65,.51,'#fff6d9');
+    }
+  }
   for (const id of Object.keys(parts)) {
     pictures[id]=new Image();
     pictures[id].src=diagram(id);
@@ -52,22 +72,47 @@ function flatScene(canvas,type,blueprint) {
     const [cx,cy]=focus?anchor(focus):[0,0];
     ctx.clearRect(0,0,w,h);
     const trial=state.action?.trial;
-    const swelling=trial?.id==='osmosis'?trial.delta*state.action.time/duration:0;
-    ctx.save();ctx.translate(w/2+state.panX*scale*zoom,h/2+state.panY*scale*zoom);ctx.rotate(-yaw);ctx.scale(scale*zoom,scale*zoom);
+    const phase=state.action?.time/duration;
+    const stress=trial?.delta!==undefined?waterState(trial,phase):null;
+    ctx.save();ctx.translate(w/2+state.panX*scale*zoom,h/2+state.panY*scale*zoom-(trial||state.waterLab?28:0));ctx.rotate(-yaw);ctx.scale(scale*zoom,scale*zoom);
     const focusScale=limit((zoom-1)*1.25,0,1);
     ctx.translate(-cx*focusScale,cy*focusScale);
-    if(type==='animal')ctx.scale(1+swelling*.17,1+swelling*.17);
+    ctx.save();
     ctx.lineWidth=.19;ctx.strokeStyle='#3294ae';ctx.fillStyle=type==='plant'?'#cdeba6':'#b0edf8';
     ctx.beginPath();
     if(type==='plant'){
-      ctx.fillStyle='#74b854';ctx.fillRect(-5,-3.3,10,6.6);ctx.fillStyle='#d7efa4';
+      ctx.strokeStyle='#86be45';ctx.lineWidth=.34;
+      ctx.strokeRect(-4.85,-3.2,9.7,6.4);
+      ctx.strokeStyle='#3294ae';ctx.lineWidth=.15;ctx.fillStyle='#d7efa4';
+      if(stress)ctx.scale(stress.width,stress.height);
       ctx.rect(-4.63,-3.02,9.26,6.04);
+    }else if(stress){
+      const {tear,width,height,shrivel}=stress;
+      for(let i=0;i<=150;i++) {
+        const a=tear*.34+i/150*(2*Math.PI-.68*tear);
+        const r=1+.09*shrivel*Math.sin(a*16);
+        ctx.lineTo(4.8*width*r*Math.cos(a),3.5*height*r*Math.sin(a));
+      }
     }else ctx.ellipse(0,0,4.8,3.5,0,0,2*Math.PI);
     ctx.fill();ctx.stroke();
+    if(stress&&type==='animal'){
+      if(stress.tear)for(let i=0;i<27;i++){
+        ctx.fillStyle=i%2?'#50e1e5':'#ffc141';
+        ctx.beginPath();
+        ctx.arc(4.4+stress.leak*(1+Math.sin(i*9)),Math.sin(i)*stress.leak*1.49,.081*stress.tear,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.scale(stress.contents,stress.contents);
+    }
     for(const [id,[x,y]] of Object.entries(parts)){
       if(['wall','membrane','cytoplasm'].includes(id)||!pictures[id].naturalWidth)continue;
-      const r=blueprint ? .99 : id==='nucleus'?1.42:id==='vacuole'&&type==='plant'?2.38*(1+swelling*.26):.9;
+      const r=blueprint ? .99 : id==='nucleus'?1.42:id==='vacuole'&&type==='plant'?2.38*(stress?.vacuole??1):.9;
       ctx.drawImage(pictures[id],x-r*1.45,-y-r,r*2.9,r*2);
+    }
+    ctx.restore();
+    if(trial){
+      if(trial.id==='photosynthesis')ctx.translate(parts.chloroplast[0],-parts.chloroplast[1]);
+      trialSymbols(trial,state.action.time,stress,drawSymbol);
     }
     ctx.restore();
   }
@@ -85,10 +130,16 @@ const captions = {
 };
 
 // Explorer uses names. Questions supply anonymous markers instead.
-export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,blueprint}) {
+export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,blueprint,experiment}) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const state={panX:0,panY:0,w:1,h:1,scale:1,t:0,yaw:0,pitch:-.18,zoom:1,focus:null};
-  let moving=false,active=initial, showLabels=true, paused=reduced, last=0, frame, overlayOpen=false;
+  const lab=!!experiment;
+  const waterLab=experiment==='osmosis'||experiment==='extremes';
+  // Reserve space for swelling and the trial captions before the run starts.
+  // At 1× the camera stays fixed so students can judge the change in size.
+  const fit=experiment==='extremes'?.77:waterLab?.9:1;
+  const pitch=waterLab?-.12:-.18;
+  const state={panX:0,panY:0,w:1,h:1,scale:1,t:0,yaw:0,pitch,waterLab,zoom:1,focus:null};
+  let moving=false,active=initial, showLabels=!lab, paused=reduced, last=0, frame, overlayOpen=false;
   host.classList.toggle('plant',type==='plant');
   host.innerHTML=`<canvas tabindex="0" aria-label="${blueprint?.name||type+' cell'} model. Use arrow keys to rotate, plus and minus to zoom."></canvas>
     <svg aria-hidden="true" class="leaders"></svg><div class="model-markers"></div>
@@ -113,7 +164,7 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
     const replaced=canvas.cloneNode();
     canvas.replaceWith(replaced);canvas=replaced;
     view=flatScene(canvas,type,blueprint);
-    if(!host.classList.contains('lab-model'))host.querySelector('[data-action=pause]').hidden=true;
+    if(!lab)host.querySelector('[data-action=pause]').hidden=true;
     host.insertAdjacentHTML('beforeend','<span class="fallback-tag">2D diagram</span>');
     paused=true;
   }
@@ -163,6 +214,7 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
       });
     }
     caption.hidden=!action;
+    host.classList.toggle('lost-function',!!action?.trial?.dead && action.time/duration>.86);
     if(action) {
       const step=Math.min(2,Math.floor(3*action.time/duration));
       if(step!==action.step) {
@@ -204,7 +256,7 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
   }
   function resize() {
     state.w=host.clientWidth;state.h=host.clientHeight;
-    state.scale=Math.min(state.w/(pins?11.6:state.w>=510?13.35:10.95),(state.h-90)/8.1);
+    state.scale=fit*Math.min(state.w/(pins?11.6:state.w>=510?13.35:10.95),(state.h-90)/8.1);
     view.resize(state.w,state.h);render();
   }
   const observer=new ResizeObserver(resize);
@@ -252,7 +304,8 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
   button('rotate').onclick=()=>mode(false);
   function reset(){
     mode(false);
-    Object.assign(state,{yaw:0,pitch:-.18,zoom:1,focus:null,panX:0,panY:0});
+    if(lab)active=null;
+    Object.assign(state,{yaw:0,pitch,zoom:1,focus:null,panX:0,panY:0});
     render();
   }
   function expand() {
@@ -295,7 +348,7 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
     state.panX=state.panY=0;
   }
   if (!pins) {
-    button('labels').setAttribute('aria-pressed','true');
+    button('labels').setAttribute('aria-pressed',showLabels);
     button('labels').onclick=()=>{
       showLabels=!showLabels;
       button('labels').setAttribute('aria-pressed',showLabels);
@@ -358,7 +411,7 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
     pointers.delete(e.pointerId);
     if(moved>=5||locked)return;
     const bounds=canvas.getBoundingClientRect();
-    if(state.dive)return;
+    if(state.dive||state.action?.trial)return;
     const id=view.pick((e.clientX-bounds.left)/bounds.width,(e.clientY-bounds.top)/bounds.height);
     if(id && (!pins || pins[id]))onPick?.(id);
   };
@@ -417,9 +470,11 @@ export function mountModel(host, {type,onPick,pins,initial,marked,locked=false,b
       last=performance.now();
     },
     runTrial(trial,onStep,finish) {
-      state.action={trial,id:trial.id,time:0,wasPaused:paused,onStep,finish};
-      Object.assign(state,{panX:0,panY:0,yaw:0,pitch:-.12,focus:null,
-        zoom:trial.id==='photosynthesis'&&view.is3D?2.25:.9});
+      active=null;
+      state.action={trial,id:trial.id,time:0,wasPaused:state.action?.wasPaused??paused,onStep,finish};
+      const photo=trial.id==='photosynthesis';
+      Object.assign(state,{panX:0,panY:0,yaw:0,pitch:-.12,focus:photo?'chloroplast':null,
+        zoom:photo?2.25:1});
       setPaused(false);
       last=performance.now();
       render();

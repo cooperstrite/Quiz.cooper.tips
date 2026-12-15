@@ -9,7 +9,7 @@ const v = (x,y,z=0) => new T.Vector3(x,y,z);
 const tau = 2*Math.PI;
 const curve = points => new T.CatmullRomCurve3(points.map(p=>v(...p)));
 const turn = (n, f) => { for (let i=0;i<n;i++) f(i*tau/n,i); };
-const pink = 0xf45291, violet = 0x6935b8, peach = 0xff9f3e;
+const violet = 0x6935b8;
 const look = { shininess:38, specular:0x393349 };
 
 // The rim of a plant cell is a rounded rectangle. A slightly irregular ellipse
@@ -21,7 +21,7 @@ function outline(plant, t, size=1, z=0) {
   return v(4.78*r*Math.cos(t), 3.53*r*Math.sin(t), z);
 }
 
-export function build(type, blueprint) {
+export function build(type, blueprint, detailed=false) {
   const plant = type==='plant';
   const root = new T.Group();
   const nodes = {}, movers = [], parts = layout[type];
@@ -96,7 +96,7 @@ export function build(type, blueprint) {
 
   function finish(anchor) {
     // Native instancing applies the position, radius and tint of each granule.
-    const granule = new T.IcosahedronGeometry(1,blueprint&&!blueprint.parts?1:0);
+    const granule = new T.IcosahedronGeometry(1,detailed || (blueprint && !blueprint.parts) ? 1 : 0);
     const coating = new T.MeshPhongMaterial({color:0xffffff,...look});
     for (const [parent,list] of beads) {
       const instances = new T.InstancedMesh(granule,coating,list.length);
@@ -118,6 +118,7 @@ export function build(type, blueprint) {
   }
 
   const body = group(root,[0,0,0],'cytoplasm');
+  if(plant)body.scale.set(.92,.92,1);
   const vertices=[], faces=[];
   const slices=128, rings=26;
   for(let i=0;i<=rings;i++) {
@@ -136,7 +137,8 @@ export function build(type, blueprint) {
   shell.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   shell.setIndex(faces);
   shell.computeVertexNormals();
-  mesh(body,shell,surface(plant?0x145638:0x0e4f79,1,.94,true)).renderOrder=-5;
+  const cellBack=mesh(body,shell,surface(plant?0x145638:0x0e4f79,1,.94,true));
+  cellBack.renderOrder=-5;
   // Loose inner membrane folds at the cut edge.
   const rimGeometry=patch(250,22,(u,f)=>{
     const a = u*tau;
@@ -150,6 +152,12 @@ export function build(type, blueprint) {
     const wall = group(root,[0,0,0],'wall');
     for(let i=0;i<5;i++) loop(wall,1,-.26*i,.22,i%2?0x41935c:0x86c655,true);
     loop(wall,.981,.13,.086,0xc3ef67,true);
+    // Bundles of cellulose run in different directions through the wall.
+    for(let i=0;i<16;i++){
+      const path=[];
+      turn(196,t=>path.push(outline(true,t,1+.029*Math.sin(i*2.4+9*t),.18+.033*Math.cos(i+17*t)).toArray()));
+      tube(wall,path,.009,i%3?0x8bce52:0xd4eb91,true);
+    }
   }
   const radius = plant?.92:1;
   mesh(boundary,rimGeometry,surface(plant?0x369557:0x1678a8,.86,.81)).renderOrder=-2;
@@ -194,17 +202,20 @@ export function build(type, blueprint) {
   turn(28,t=>{
     const p=[Math.cos(t)*.984,Math.sin(t)*.984,.535];
     bead(casing,p,.041,0x361350);
-    turn(7,a=>bead(casing,[p[0]+Math.cos(a)*.048,p[1]+Math.sin(a)*.048,p[2]],.019,0xdaa3f4));
+    turn(8,a=>bead(casing,[p[0]+Math.cos(a)*.048,p[1]+Math.sin(a)*.048,p[2]],.019,0xdaa3f4));
   });
   turn(450,t=>bead(casing,[Math.cos(t)*(.947+rand()*.1),Math.sin(t)*(.947+rand()*.1),.49+rand()*.07],.012+rand()*.017,0x8856ba));
   const liquid=group(core,[0,0,0],'nucleoplasm');
   egg(liquid,[0,0,.25],[.92,.92,.27],surface(0x925bc7,.98));
   const coiled=group(core,[0,0,0],'chromosomes');
+  // Between divisions, chromosomes occupy irregular territories of loose
+  // chromatin. Leave the nucleolus and the central nucleoplasm visible.
   for (let i=0;i<7;i++){
     const points=[];
-    for (let j=0;j<38;j++) {
-      const a=.55+i*.83+j*.025, r=.62+.116*Math.sin(j*.51+i*2)+.078*Math.cos(j*.95);
-      const pt=[r*Math.cos(a),r*Math.sin(a),.49+.046*Math.cos(j*.9)];
+    for (let j=0;j<52;j++) {
+      const a=.56+i*.795+j*.015+.13*Math.sin(.39*j+i)+.052*Math.cos(.83*j+3*i);
+      const r=.625+.114*Math.sin(j*.31+i*2)+.087*Math.cos(j*.66+i);
+      const pt=[r*Math.cos(a),r*Math.sin(a),.493+.059*Math.cos(j*.36+i)];
       points.push(pt);
       bead(coiled,pt,.03+rand()*.018,i%2?0x6943a9:0xb87de1);
     }
@@ -229,6 +240,8 @@ export function build(type, blueprint) {
     mesh(obj,patch(84,12,(u,s)=>point(tau*u,s,.19+.09*s*s)),surface(0x993213,.69));
     const lip=[];turn(70,t=>lip.push(point(t,.971,.395)));
     tube(obj,lip,.048,0xff9b43,true);
+    const inner=[];turn(70,t=>inner.push(point(t,.897,.377)));
+    tube(obj,inner,.022,0xffce72,true);
     for(let j=0;j<12;j++){
       const offset=(j-5.5)/7.3, sign=j%2?1:-1;
       const points=[];
@@ -256,6 +269,10 @@ export function build(type, blueprint) {
     shadow(obj,0,0,-.51,1.32,.78);
     egg(obj,[0,0,0],[.98,.47,.36],0x139850);
     egg(obj,[0,0,.1],[.91,.421,.31],0x91dc38);
+    for(const r of [.94,.89]){
+      const rim=loop(obj,r,.184,.015,r>.9?0x42c460:0xb8e858);
+      rim.scale.y=.48;
+    }
     tube(obj,[[-.64,0,.36],[0,0,.4],[.64,0,.36]],.026,0x21743c);
     for(let j=-1;j<=1;j++)
       for(let i=0;i<5;i++) egg(obj,[j*.47,(i-2)*.084,.41-.06*j*j],[.173,.054,.092],i%2?0x11824c:0x36ac44);
@@ -341,6 +358,14 @@ export function build(type, blueprint) {
       tube(smooth,[[x,h,z],[x+.02,y+.02,.22],[x+.1,y+.26,.13]],.07,0x25c79d);
     }
   }
+  // The two regions of the ER are continuous with one another and with
+  // the outer nuclear membrane. Show a connecting tubule in the cut plane.
+  const bridges=group(root,[0,0,0],'smooth');
+  const path=plant?
+    [[-1.43,.92,.11],[-1.54,.57,.03],[-1.74,-.33,-.17],[-2.32,-.84,-.2],[-3.04,-.89,-.11],[-3.78,-1.25,.13],[-3.76,-1.55,.16]]:
+    [[-1.63,1.41,.16],[-1.95,1.08,.16],[-2.38,.88,.2],[-2.72,.62,.07],[-3.04,.37,.05]];
+  tube(bridges,path,.063,0x2298a3);
+  tube(bridges,path.map(([x,y,z],i)=>[x-.09*Math.sin(i),y-.14,z-.14]),.045,0x187594);
   const ribosomes=group(root,parts.ribosomes,'ribosomes');
   turn(8,(a,i)=>{
     const x=.48*Math.sin(2.4*i)*Math.sqrt(i/8), y=.36*Math.cos(2.4*i)*Math.sqrt(i/8);
@@ -348,6 +373,21 @@ export function build(type, blueprint) {
     bead(ribosomes,[x+.05,y-.08,.05],.076,0xb487ff);
   });
   floating(ribosomes,.075);
+  // The wall, boundary, cell contents and vacuole respond independently.
+  const contents=new T.Group();
+  for(const child of [...root.children]){
+    if(child!==nodes.wall && child!==boundary && child!==body)contents.add(child);
+  }
+  root.add(contents);
+  nodes.contents=contents;
+  nodes.stress=new T.Vector3();
+  if(!plant){
+    for(const layer of [cellBack,...boundary.children]){
+      if(!layer.material?.isShaderMaterial)continue;
+      layer.material.defines.OSMOTIC_OUTLINE=1;
+      layer.material.uniforms.cellStress={value:nodes.stress};
+    }
+  }
   const traffic=addMolecules({root,group,surface,egg,tube,movers,plant,parts,curve});
   nodes.traffic=traffic;
   function anchor(id) {
@@ -407,7 +447,8 @@ export function scene(canvas,type,blueprint) {
       root.updateMatrixWorld();
       const target=play?.(action);
       const center=target || (focus ? anchor(focus).multiplyScalar(Math.min(1,(zoom-1)*1.25)) : v(0,0));
-      if(action)center.y-=.33;
+      if(state.waterLab||action?.trial)center.y-=28/(scale*zoom);
+      else if(action)center.y-=.33;
       camera.position.set(center.x-panX,center.y+panY,20);
       camera.right=w/(scale*zoom*2);camera.left=-camera.right;
       camera.top=h/(scale*zoom*2);camera.bottom=-camera.top;

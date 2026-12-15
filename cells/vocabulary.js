@@ -31,7 +31,10 @@ export function vocabulary(root, initial, extra = false) {
       <a href="https://openstax.org/books/biology-2e/pages/4-6-connections-between-cells-and-cellular-activities" ${extra?'':'hidden'}>OpenStax · Cell connections</a>
       <a href="https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells">OpenStax · Cell structures</a>
       <a href="https://openstax.org/books/biology-2e/pages/4-4-the-endomembrane-system-and-proteins">OpenStax · Protein transport</a>
-      <a href="https://openstax.org/books/biology/pages/5-2-passive-transport">OpenStax · Osmosis</a>
+      <a href="https://openstax.org/books/biology-2e/pages/5-2-passive-transport">OpenStax · Osmosis</a>
+      <a href="https://openstax.org/books/biology-2e/pages/7-4-oxidative-phosphorylation">OpenStax · ATP and respiration</a>
+      <a href="https://www.ncbi.nlm.nih.gov/books/NBK9939/">NCBI Bookshelf · Nucleolus</a>
+      <a href="https://www.ncbi.nlm.nih.gov/books/NBK9927/">NCBI Bookshelf · Nuclear pores</a>
       <a href="https://www.genome.gov/genetics-glossary/Chromosome">NHGRI · Chromosomes</a>
       <a href="https://www.cas.miamioh.edu/scienceforohio/microcsm/images/microcosA.pdf">Miami University · Pond life</a>
     </details>

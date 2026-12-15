@@ -22,9 +22,9 @@ export function makeLayerInterior(kit,id) {
       });
     }
   }
-  function channel(x,y,h,color){
-    series(9,t=>egg(sin(t*tau)>.15?cap:root,[x+.42*cos(t*tau),y,.43*sin(t*tau)],[.19,h,.21],color));
-    series(5,u=>traveler([[x,y+h+.48,.41],[x,y,.4],[x,y-h-.53,.43]],.097,0xfdd753,.21,u));
+  function channel(x,y,h,color,count=9){
+    series(count,t=>egg(sin(t*tau)>.15?cap:root,[x+.42*cos(t*tau),y,.43*sin(t*tau)],[.19,h,.21],color));
+    series(5,u=>traveler([[x,y+h+.48,.07],[x,y,.06],[x,y-h-.53,.07]],.097,0xfdd753,.21,u));
   }
   if(['membrane','envelope','pores','junctions','glycocalyx','capsule','mesosomes','flagellum','pili'].includes(id)){
     const inner=['envelope','pores','junctions'].includes(id);
@@ -32,7 +32,7 @@ export function makeLayerInterior(kit,id) {
     membrane(y,inner?0xc77bea:0x27bddd);
     if(inner){
       membrane(-y,0x946fff);
-      channel(0,0,2.03,id==='junctions'?0xff74a2:0x45b399);
+      channel(0,0,2.03,id==='junctions'?0xff74a2:0x45b399,id==='junctions'?6:8);
       if(id==='junctions'){
         mark([-2.7,.9,.08],'First cell','This layer is the membrane of one cell. Some of its proteins join with a neighbor’s proteins.');
         mark([0,0,.28],'Gap junction','The matching channels form a narrow passage for ions and small signals.');
@@ -50,7 +50,7 @@ export function makeLayerInterior(kit,id) {
       movers.push(t=>motor.rotation.x=2.4*t);
       mark([-1.82,-.86,.5],'Motor','In this bacterium, a motor anchored in the cell boundary turns the flagellum.');
       mark([-1.4,1.11,0],'Hook','This curved connector transfers the turning motion to the filament.');
-      mark([2.41,1.24,0],'Filament','The long, spiral-shaped protein filament spins like a propeller. A eukaryotic flagellum bends instead.');
+      mark([3.347,.54*sin(13*43/60),.54*cos(13*43/60)],'Filament','The long, spiral-shaped protein filament spins like a propeller. A eukaryotic flagellum bends instead.',motor);
     }else if(['glycocalyx','capsule','pili'].includes(id)){
       const hair=id==='pili';
       series(21,(t,i)=>{
@@ -112,7 +112,7 @@ export function makeLayerInterior(kit,id) {
   if(['cytoplasm','cytoskeleton','tubules','filaments','intermediate'].includes(id)){
     const basic=id==='cytoplasm';
     const fiber=id==='filaments'||id==='intermediate';
-    if(!fiber)shell(3.86,2.4,1.83,0x17729f,0x53d2e3,{inside:0x113b65});
+    if(!fiber)speckle(550,3.7,2.29,0x447dbe,1.4,cap);
     speckle(800,3.21,1.95,0x5db2df,-.57);
     if(fiber){
       series(id==='filaments'?2:7,(t,i)=>{
@@ -135,10 +135,12 @@ export function makeLayerInterior(kit,id) {
       const cargo=group(root,[0,0,0]);
       egg(cargo,[0,0,0],.43,surface(0x8ad7fa,.24,.51));
       series(16,()=>bead(cargo,[rand()*.49-.25,rand()*.49-.25,rand()*.48-.24],.089,0xffbe4b));
-      movers.push(t=>{const f=.51+.39*sin(t*.56);cargo.position.set(f*6.24-3.04,.62*sin(6*f)+.68,.34);});
+      // Leave room for the motor between the track and the moving vesicle.
+      tube(cargo,[[0,-.36,0],[.07,-.49,-.08],[0,-.62,-.14]],.063,0xf1ac42);
+      movers.push(t=>{const f=.51+.39*sin(t*.56);cargo.position.set(f*6.24-3.04,.62*sin(6*f)+.95,.34);});
       mark([-2.41,-.46,-.11],basic?'Cell fluid':'Fiber network',basic?'Water, salts, proteins and other substances fill the spaces between organelles.':'Several kinds of supporting fibers cross the cell in different directions.');
       mark([.03,.01,.14],basic?'Transport track':'Hollow track','Motor proteins carry cargo along a track made of repeating protein units.');
-      mark([2.28,.86,.18],basic?'Moving cargo':'Transport sac','A small sac keeps its cargo together as it travels through the cell.');
+      mark([0,0,.34],basic?'Moving cargo':'Transport sac','A small sac keeps its cargo together as a motor protein carries it along a track.',cargo);
     }
     return .18;
   }
@@ -177,12 +179,19 @@ export function makeLayerInterior(kit,id) {
   };
   const [title,text,second,explanation]=storage[id];
   const fat=id==='droplets';
-  shell(3.06,2.55,2.16,fat?0xf2ab36:0x278fc4,fat?0xffec98:0x89e5fa,{inside:fat?0x9b5116:0x18466e});
+  shell(3.06,2.55,2.16,fat?0xf2ab36:0x278fc4,fat?0xffec98:0x89e5fa,{inside:fat?0x9b5116:0x18466e,open:!fat});
   speckle(630,2.73,2.34,fat?0xf8c642:0x6bd2ef);
   series(6,t=>floating(cluster(root,[1.87*cos(t*tau),1.5*sin(t*tau),-.08],.4,fat?0xffbd54:0x76e489,0xf4df63),.08));
-  cluster(root,[0,0,0],.72,0xd470cb,0xff9769);
+  cluster(root,[0,0,0],.72,fat?0xfaa211:0xd470cb,0xff9769);
+  if(fat)series(8,t=>cluster(root,[3.03*cos(t*tau),2.5*sin(t*tau),.06],.22,0xda7098,0x99265f));
+  if(id==='endosomes')for(const side of [-1,1]){
+    const out=[3.35*side,1.19,.14];
+    egg(root,out,.38,surface(0x86d7ff,.32,.52));
+    traveler([[0,.01,.1],[1.63*side,.77,.05],out],.117,side>0?0xafe462:0xff9769,.27);
+  }
   mark([-2.85,.62,.21],fat?'Surface layer':'Outer membrane',fat?'One layer of lipids covers this store of fats.':'A flexible membrane separates the contents from the cytoplasm.');
   mark([0,.01,.65],title,text);
-  mark([1.93,0,.15],second,explanation);
+  const target={vesicle:[3.01,.23,.16],droplets:[3.03,0,.12],endosomes:[3.35,1.19,.23],peroxisomes:[1.87,0,.15]};
+  mark(target[id],second,explanation);
   return .146;
 }

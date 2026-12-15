@@ -14,7 +14,7 @@ add('intermediate','Intermediate filaments','Rope-like fibers that resist stretc
 add('pores','Nuclear pores','Gated openings that control traffic in and out of the nucleus.','A message copied from DNA can pass out through one of these gates.','nuclear pore');
 add('lamina','Nuclear lamina','A supporting mesh just inside the nuclear envelope.','This layer of protein fibers helps the nucleus keep its shape.');
 add('cilia','Cilia','Short, hairlike structures that can beat together to move a cell or nearby fluid.','A paramecium uses many of these like tiny oars.','cilium');
-add('flagellum','Flagella','Long, whiplike structures that help some cells swim.','A euglena moves using one long flagellum.','flagellum');
+add('flagellum','Flagella','Long, whiplike structures that help some cells swim.','A euglena bends its long flagellum. A bacterium can spin a spiral flagellum like a propeller.','flagellum');
 add('plasmodesmata','Plasmodesmata','Tiny channels that connect neighboring plant cells through their walls.','They let small molecules and signals travel between cells.','plasmodesma');
 add('thylakoids','Thylakoids','Flattened sacs in chloroplasts whose membranes capture light energy.','Their membranes hold chlorophyll. Picture one disk in a stack.','thylakoid');
 add('grana','Grana','Stacks of flattened light-catching sacs in chloroplasts.','Each stack is a granum. Each disk in the stack is a thylakoid.','granum');

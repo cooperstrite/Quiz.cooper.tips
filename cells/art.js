@@ -159,6 +159,6 @@ Object.assign(pictures,{
   capsule:()=>'<rect x="-69" y="-40" width="123" height="80" rx="39" fill="url(#yellow)" stroke="#bd7825" stroke-width="2"/>'+pictures.prokaryote()+arrow(29,-29,-27),
   mesosomes:()=>pictures.prokaryote()+path('M-39-26C-15-17-51 23-29 10S-15-10-26-25',green,4)+arrow(-32,-11,-125),
   endosomes:()=>oval(0,0,33,27,paint('aqua'),blue)+dot(-9,-2,11,paint('orange'))+dot(15,4,8,paint('pink'))+dot(-44,-23,11,paint('orange'))+dot(42,28,10,paint('pink')),
-  proteasomes:()=>group(0,0,1.1,barrel(),-40)+group(-30,25,.36,dna())+times(6,i=>dot(i*6+30,-29+i%3*7,3,paint('pink'))),
+  proteasomes:()=>group(0,0,1.1,barrel(),-40)+times(11,i=>dot(i*3-52,36-i*1.9+3*Math.sin(i),3,paint('pink')))+times(6,i=>dot(i*6+30,-29+i%3*7,3,paint('pink'))),
   droplets:()=>dot(-13,4,35,paint('yellow'))+dot(28,-24,16,paint('orange'))+dot(40,12,12,paint('yellow'))+path('M-38-5q4-12 16-15','white',4),
 });

@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 
+import { waterState } from './osmosis.js';
 export const duration=12;
 const geneticMessage=[
   'A short stretch of DNA holds instructions for making a protein.',
@@ -14,14 +15,43 @@ export const steps={
   rough:['Ribosomes build proteins along these blue folds.','A protein folds inside the rough ER.','A small sac carries the protein to the Golgi apparatus.'],
   golgi:['A sac brings a protein to the Golgi apparatus.','The Golgi modifies and sorts the protein.','A new sac carries this protein to the cell membrane for release.'],
   smooth:['The smooth ER joins building blocks to make lipids.','Each of these membrane lipids has a head and two tails.','The new lipids become part of a membrane.'],
-  mitochondria:['Cells break down food into smaller molecules.','With oxygen, mitochondria use energy from these molecules to make ATP.','Gold ATP molecules transfer energy to jobs elsewhere in the cell.'],
-  chloroplast:['Chlorophyll captures energy from incoming light.','The chloroplast uses this energy, water and carbon dioxide.','The plant makes sugar and releases oxygen.'],
+  mitochondria:['Green food fragments and oxygen (red pairs) enter the mitochondrion.','Energy from breaking down food helps join ADP and phosphate to make ATP.','Gold ATP carries energy to the cell. Respiration also produces CO₂ and water.'],
+  chloroplast:['Chlorophyll absorbs light. Water (blue) and CO₂ (red–gray–red) enter.','Light powers the splitting of water, releasing oxygen (red pairs).','The chloroplast uses captured energy and carbon from CO₂ to build sugars (green).'],
   lysosome:['A worn-out protein enters a lysosome.','Digestive enzymes cut the protein into smaller pieces.','The small pieces return to the cell for reuse.'],
   membrane:['Water molecules approach the flexible membrane.','Water can cross the membrane in both directions.','A larger molecule cannot pass freely through the membrane.'],
   wall:['Water enters the plant cell.','The central vacuole fills and pushes outward.','The rigid wall limits swelling and supports the cell.'],
   vacuole:['A vacuole stores water and dissolved substances.','Watch water enter the storage compartment.','The vacuole grows as it takes in water.'],
   cytoplasm:['Many different molecules share the fluid outside the nucleus.','Some drift with the fluid. Others travel in small sacs.','Molecules reach places where the cell uses them.'],
 };
+
+// Share paths, rates and directions between the 3D and canvas laboratories.
+export function trialSymbols(trial,time,state,draw){
+  if(trial.id==='photosynthesis'){
+    const {light,carbon,rate}=trial;
+    for(let i=0;i<10;i++){
+      const f=(time*.38+i*.41)%1;
+      const fade=Math.min(1,f*10,(1-f)*10);
+      if(i<light/10)draw('lightRay',1.4*(f-1)+(i%4)*.3,1.96*(1-f),.57,.037*fade);
+      if(i<carbon/10)draw('carbonDioxide',1.78*(1-f),1.29*(f-1)+.25*Math.cos(i),.58,.091*fade);
+      if(i<rate/10)draw('oxygen',1.49*f+.24*Math.sin(time+i),1.24*f+.15*Math.cos(i),.68,.091*fade);
+    }
+    for(let i=0;i<5;i++){
+      const f=(i*.21+time*.24)%1;
+      draw('water',1.66*(f-1),(f-1)*1.32,.51,.098*Math.min(1,f*10,(1-f)*10));
+    }
+    return;
+  }
+  const {width,height,flow,tear}=state;
+  // Preserve each molecule's direction as the net flow changes. Particles
+  // fade in and out so that water moves both ways even at equilibrium.
+  for(let i=0;i<20;i++){
+    const dir=i%2?1:-1, amount=Math.min(1,Math.max(0,6-4*dir*flow-Math.floor(i/2)));
+    const f=(i*.273+time*.176)%1;
+    const side=i%4<2?1:-1, position=Math.sin(i*2.39)*.68;
+    const x=side*(trial.plant?4.55:4.8*Math.sqrt(1-position**2))*width+side*dir*(f-.5)*3.59;
+    draw('water',x,position*3.45*height,.86,.119*amount*(1-tear)*Math.min(1,f*12,(1-f)*12));
+  }
+}
 
 // The actors sit in the cell coordinate system, so rotating or zooming keeps
 // the paths, membranes and camera target together. Reuse one pool across clips.
@@ -37,18 +67,19 @@ export function createProcesses(root,nodes,type,anchor) {
   const {sin,cos,PI}=Math;
   const geometry=new T.SphereGeometry(1,16,12);
   const colors={gold:0xffbb19,pearl:0xffefb6,pink:0xff347f,green:0x23f6a2,
-    aqua:0x31caff,red:0xfd4f39,violet:0xb264fc,blue:0x576eff};
+    aqua:0x31caff,red:0xfd4f39,carbon:0x575568,violet:0xb264fc,blue:0x576eff};
   const materials=Object.fromEntries(Object.entries(colors).map(([key,color])=>
     [key,new T.MeshPhongMaterial({color,emissive:color,emissiveIntensity:.26,specular:0xeee6ce,shininess:43})]));
   const shell=new T.MeshPhongMaterial({color:0x6edffe,opacity:.31,transparent:true,
     shininess:72,specular:0xaaffff,depthWrite:false});
-  const pool=Array.from({length:62},(_,i)=>{
+  const pool=Array.from({length:96},(_,i)=>{
     const m=new T.Mesh(geometry,i===0?shell:materials.gold);
     m.userData.decorative=true;
     actors.add(m);
     return m;
   });
   const plant=type==='plant';
+  const restingSize=nodes.cytoplasm.scale.clone();
   let next;
   function dot(p,r,color) {
     const obj=pool[next++];
@@ -63,6 +94,20 @@ export function createProcesses(root,nodes,type,anchor) {
     dot(p,r,'aqua');
     for(const sign of [1,-1])dot(point(p,sign*r*.84,r*.65,.01),r*.51,'pearl');
   }
+  function oxygen(p,r){
+    dot(p,r,'red');
+    dot(point(p,1.43*r,.42*r),r,'red');
+  }
+  function carbonDioxide(p,r){
+    dot(p,r,'carbon');
+    for(const sign of [-1,1])dot(point(p,sign*r*1.43,sign*r*.34),r*.86,'red');
+  }
+  function lightRay(p,r){
+    const beam=dot(p,r,'gold');
+    beam.scale.y*=6;
+    beam.rotation.z=.57;
+  }
+  const symbol={water,lightRay,oxygen,carbonDioxide};
   function pack(p,time,size=1) {
     for(let j=0;j<10;j++){
       const a=j*.76+time;
@@ -73,49 +118,37 @@ export function createProcesses(root,nodes,type,anchor) {
     actors.visible=!!action;
     nodes.traffic.visible=!action;
     nodes.vacuole.scale.setScalar(1);
-    root.scale.setScalar(1);
+    nodes.contents.scale.setScalar(1);
+    nodes.cytoplasm.scale.copy(restingSize);
     nodes.membrane.scale.setScalar(1);
+    nodes.stress.setScalar(0);
+    for(const child of nodes.membrane.children)if(child.isInstancedMesh)child.visible=true;
     if(!action)return;
     const {id,time}=action;
     const u=time/duration;
     next=0;
     if(action.trial){
-      const {delta,light,rate}=action.trial;
       const chloroplast=id==='photosynthesis';
       const origin=chloroplast?at('chloroplast'):vec(0,0);
-      if(chloroplast){
-        // Light rays, water molecules and oxygen leaving the chloroplast.
-        for(let i=0;i<10;i++){
-          const f=(time*.38+i*.41)%1;
-          if(i<light/10){
-            const beam=dot(point(origin,1.4*(f-1)+(i%4)*.3,1.96*(1-f),.57),.037,'gold');
-            beam.rotation.z=.6;
-            beam.scale.y*=6;
+      const state=chloroplast?null:waterState(action.trial,u);
+      trialSymbols(action.trial,time,state,(key,x,y,z,r)=>symbol[key](point(origin,x,y,z),r));
+      if(state){
+        const {width,height,vacuole,contents,shrivel,swell,tear,leak}=state;
+        nodes.membrane.scale.set(width,height,1);
+        nodes.cytoplasm.scale.set(width*restingSize.x,height*restingSize.y,1);
+        nodes.contents.scale.setScalar(contents);
+        nodes.vacuole.scale.setScalar(vacuole);
+        nodes.stress.set(shrivel,tear,swell);
+        for(const child of nodes.membrane.children)if(child.isInstancedMesh)child.visible=plant||(!tear&&!shrivel);
+        if(tear){
+          // Soluble contents escape locally through a tear. The whole cell
+          // does not fly apart, and plant cells retain their rigid wall.
+          for(let i=0;i<36;i++){
+            const f=clamp((u-.64-(i%7)*.016)*3.9),a=i*2.39996;
+            const reach=f*(1.67+1.71*(.5+.5*sin(i*7)));
+            const p=vec(3.88+reach,.24+sin(a)*(.28+reach*.63),.21+cos(a)*reach*.38);
+            dot(p,(.076+.046*cos(3*a))*smooth(f*8)*(1-.27*leak),['aqua','green','gold','pink'][i%4]);
           }
-          if(i<rate/10){
-            const p=point(origin,.97*f+.19*sin(time+i),.91*f+.17*cos(time+i),.68);
-            dot(p,.087,'red');dot(point(p,.12,.04,0),.085,'red');
-          }
-        }
-        for(let i=0;i<5;i++){
-          const f=(i*.21+time*.24)%1;
-          water(point(origin,f-1,(f-1)*1.32,.51),.078);
-        }
-      } else {
-        const expansion=delta*smooth(u);
-        if(plant){
-          nodes.vacuole.scale.setScalar(1+.2*expansion);
-          nodes.membrane.scale.setScalar(1+Math.min(0,expansion)*.067);
-        }else root.scale.setScalar(1+.135*expansion);
-        // Water moves both ways even when the net movement is zero.
-        for(let i=0;i<20;i++){
-          const dir=i<10+Math.round(delta*7)?-1:1;
-          const f=(i*.273+time*.176)%1;
-          const side=(i%4<2?1:-1);
-          const position=sin(i*2.39)*.68;
-          const x=side*(plant?4.55:4.8*Math.sqrt(1-position**2))+side*dir*(f-.5)*3.59;
-          const p=vec(x,position*3.45,.86);
-          water(p,.114);
         }
       }
       for(let i=next;i<pool.length;i++)pool[i].visible=false;
@@ -126,8 +159,9 @@ export function createProcesses(root,nodes,type,anchor) {
     const nucleus=at('nucleus'),radius=nodes.nucleus.scale.x;
     if(steps[id]===geneticMessage || id==='nucleolus' || id==='nucleoplasm'){
       const origin=id==='nucleolus'?at('nucleolus'):point(nucleus,-.48,.04,.78);
-      const gate=point(nucleus,radius*.96,0,radius*.54);
-      const outside=point(gate,1.35,.43,.22);
+      const angle=plant?Math.PI/3.5:Math.PI/7;
+      const gate=point(nucleus,radius*.984*cos(angle),radius*.984*sin(angle),radius*.535);
+      const outside=point(gate,1.21,plant?.84:.69,.22);
       center=mix(point(nucleus,0,0,.34),point(gate,.32,0,.12),(u-.55)*2.5);
       if(id==='nucleoplasm'){
         for(let i=0;i<26;i++){
@@ -164,15 +198,18 @@ export function createProcesses(root,nodes,type,anchor) {
     } else if(id==='rough'||id==='golgi'||id==='cytoplasm'){
       const start=point(at('rough'),.11,.27,.89);
       const middle=point(at('golgi'),0,.06,.72);
-      const edge=vec(plant?-1.86:1.21,plant?-2.97:-3.38,.1);
+      const edge=vec(plant?-1.86:1.21,plant?-2.92:-3.28,.1);
       const first=smooth(id==='rough'?(u-.54)*2.4:id==='cytoplasm'?u*2:u*2.97);
       const second=smooth(id==='rough'?0:id==='cytoplasm'?(u-.5)*2:(u-.63)*3.22);
-      const parcel=start.clone().lerp(middle,first).lerp(edge,second);
-      parcel.x+=.73*sin(first*PI);
-      parcel.z+=.67*sin(first*PI)+.19*sin(second*PI);
+      const via=plant?vec(-1.16,.09,.98):vec(.84,1.41,1.13);
+      const parcel=new T.QuadraticBezierCurve3(start,via,middle).getPoint(first).lerp(edge,second);
+      // Route a carrier around the nucleus, then merge with the plasma
+      // membrane. In a plant the released cargo stays inside the cell wall.
+      parcel.x+=(plant?.55:1.04)*sin(first*PI);
+      parcel.z+=.51*sin(first*PI)+.19*sin(second*PI);
       const size=id==='rough'?smooth(.12+u*1.99):1;
       dot(parcel,(.21+.12*size)*smooth(size*1.4)*(1-.91*second**8),'shell');
-      pack(point(parcel,0,-.52*smooth((u-.92)*12)*second,0),time*.51,size);
+      pack(point(parcel,0,-(plant?.21:.69)*smooth((u-.92)*12)*second,0),time*.51,plant?size*(1-.52*second):size);
       center=parcel.clone();
       if(id==='cytoplasm'){
         for(let i=0;i<22;i++)dot(point(parcel,1.52*sin(i*11+time*.46),.97*cos(i*5+time*.36),.16*sin(time+i)),.061,i%2?'gold':'aqua');
@@ -190,28 +227,36 @@ export function createProcesses(root,nodes,type,anchor) {
       center=mix(center,dest,u);
     } else if(id==='chloroplast'||id==='mitochondria'){
       const green=id==='chloroplast';
+      // Symbols distinguish roles. Neither their counts nor their positions
+      // represent individual atoms being converted into another element.
       for(let i=0;i<6;i++){
         const angle=i*1.04+.28;
         const p=point(center,.56*cos(angle),.22*sin(angle),.56);
-        const f=clamp((u-.035*i)*2.7);
-        const start=point(p,green?-.86:1.68*cos(angle),green?2.2:1.29*sin(angle),.46);
-        const size=1-smooth((u-.57)*11);
-        const arriving=mix(start,p,f);
-        if(green && i%2===0){
-          const light=dot(arriving,.048*size,'gold');
-          light.scale.y*=6;
-          light.rotation.z=.37;
-        }else{
-          dot(arriving,.093*size,i%2?'red':'green');
-          dot(point(arriving,.123,0,0),.081*size,i%2?'red':'green');
+        const f=clamp((u-.02*i)*2.66);
+        const arriving=mix(point(p,1.35*cos(angle),1.26*sin(angle),.29),p,f);
+        const size=1-smooth((u-.38-i*.018)*9);
+        if(green){
+          lightRay(mix(point(p,-1.12,1.96,.44),p,f),.043*size);
+          if(i%2)water(arriving,.114*size);
+          else carbonDioxide(arriving,.11*size);
+        } else if(i%2)oxygen(arriving,.106*size);
+        else for(let j=-1;j<=1;j++)dot(point(arriving,.12*j,.05*j*j),.095*size,'green');
+        if(!green&&i%3===0){
+          // Two phosphate groups on ADP and a separate phosphate join.
+          const radius=.085*smooth((u-.28)*10)*(1-smooth((u-.58)*10));
+          for(let j=0;j<3;j++)dot(point(p,(j-1)*.14+(j===2?.51*(1-smooth((u-.36)*4)):0),0,.11),radius,'gold');
         }
-        const progress=clamp((u-.52-i*.042)*3.6);
-        const output=point(p,progress*1.41*cos(angle),progress*1.09*sin(angle),.16*progress);
-        for(let j=0;j<(green?6:3);j++){
-          const q=green?point(output,.13*cos(j*1.05),.13*sin(j*1.05),.06*sin(time+j)):
-            point(output,.14*j*cos(angle),.14*j*sin(angle),.02);
-          dot(q,.09*smooth(progress*6),green?(i%2?'green':'red'):'gold');
-          if(green && i%2===0 && j===1)break;
+        const progress=clamp((u-(green?(i%2?.45:.65):.59)-i*.008)*3.02);
+        const output=point(p,progress*1.35*cos(angle),progress*1.14*sin(angle),.11);
+        const r=.1*smooth(progress*7);
+        if(green){
+          if(i%2)oxygen(output,r);
+          else for(let j=0;j<6;j++)dot(point(output,.135*cos(j*PI/3),.135*sin(j*PI/3),.05*sin(time+j)),r*.83,'green');
+        } else if(i%3===1)water(output,r);
+        else if(i%3===2)carbonDioxide(output,r);
+        else {
+          for(let j=-1;j<=1;j++)dot(point(output,.14*j,0),r,'gold');
+          dot(point(output,-.232,-.068),r*.77,'pearl');
         }
       }
     } else if(id==='lysosome'){
@@ -224,7 +269,7 @@ export function createProcesses(root,nodes,type,anchor) {
       for(let i=0;i<6;i++)dot(point(p,.23*cos(i+time),.23*sin(i+time),.07),.085*smooth(u*4)*smooth((1-u)*3),'violet');
     } else if(id==='membrane') {
       for(let i=0;i<12;i++){
-        const f=(time*.2+i*.29)%1,dir=i%4===1?-1:1;
+        const f=(time*.2+i*.29)%1,dir=i%2?-1:1;
         const p=point(center,(f-.5)*3.43*dir,.69*sin(i*2.4)+.11*cos(time+i),.35);
         water(p,.081);
       }

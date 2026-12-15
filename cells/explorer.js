@@ -11,10 +11,10 @@ import { steps } from './processes.js';
 
 export function open(root, options) {
   let type=options.type==='plant'?'plant':'animal';
-  let mode='model',dispose;
+  let mode=options.id==='diagram'?'diagram':'model',dispose;
   root.innerHTML=`<div class="line explorer-controls">
-      <div class="segment"><button data-type="animal">Animal cell</button><button data-type="plant">Plant cell</button></div>
-      <div class="segment"><button data-view="model">3D model</button><button data-view="diagram">Labeled diagram</button></div>
+      <div class="segment" role="group" aria-label="Cell type"><button data-type="animal">Animal cell</button><button data-type="plant">Plant cell</button></div>
+      <div class="segment" role="group" aria-label="View"><button data-view="model">3D model</button><button data-view="diagram">Labeled diagram</button></div>
     </div><div class="exploration"></div>`;
   const content=root.querySelector('.exploration');
   const controls=root.querySelectorAll('.explorer-controls button');
@@ -26,6 +26,7 @@ export function open(root, options) {
   controls.forEach(btn=>btn.onclick=()=>{
     type=btn.dataset.type||type;
     mode=btn.dataset.view||mode;
+    history.replaceState(null,'',`#explore/${type}${mode==='diagram'?'/diagram':''}`);
     display();
   });
   display(options.id);
@@ -48,7 +49,7 @@ function showCell(root,type,initial) {
     <section class="panel parts"><div class="line"><h2>Explore the structures</h2><span>Choose a part to zoom in</span></div>
     <div class="part-choices"></div></section>
     <section class="panel molecule-key"><h2>Moving molecules</h2>
-      <p>Tap a moving molecule or choose one below. Colors and sizes help you spot them in the model.</p>
+      <p>Tap a moving molecule or choose one below. The enlarged symbols show examples of where molecules travel. Small clear sacs carry proteins and enzymes.</p>
       <div>${moleculeIds.map(id=>`<button data-part="${id}" style="--color:${moleculeColor(id)}">
         <strong>${terms[id].name}</strong>${molecules[id].text}</button>`).join('')}</div>
     </section>${motionGuide}`;

@@ -11,12 +11,20 @@ export const moleculeIds=Object.keys(molecules);
 export const moleculeColor=id=>'#'+molecules[id].color.toString(16).padStart(6,'0');
 
 export function addMolecules({root,group,surface,egg,tube,movers,plant,parts,curve}) {
-  const paths={
-    atp:[parts.mitochondria,[1.7,.24,1.05],[.41,-1.58,1],[-.92,-2.49,.9]],
-    protein:[parts.rough,[plant?-.64:.42,.58,1.28],parts.golgi,[plant?-1.71:-.1,plant?-2.94:-3.41,.27]],
-    rna:[parts.nucleus,[parts.nucleus[0]+.82,1.32,1.32],[-.4,1.68,1],parts.ribosomes],
-    lipids:[parts.smooth,[-3.48,-.36,.9],[-4.08,.72,.81],[-4.35,1.14,.25]],
-    enzyme: [parts.golgi,[-.31,-1.82,.85],[-1.81,-1.15,.91],plant?parts.vacuole:parts.lysosome],
+  // Keep traffic in the cytoplasm. For example, a carrier going to the
+  // Golgi skirts the nucleus and stays outside the central vacuole.
+  const paths=plant?{
+    atp:[parts.mitochondria,[-.52,-1.43,.58],[-1.09,-.12,.56],[-.69,1.57,.69],parts.ribosomes],
+    protein:[parts.rough,[-1.13,1.02,.75],[-1.03,-.2,.71],[-1.37,-1.32,.53],parts.golgi,[-1.71,-2.91,.17]],
+    rna:[[-2.82,1.01,.77],[-2.28,1.26,.81],[-1.61,1.91,.88],[-.56,2.23,.62],parts.ribosomes],
+    lipids:[parts.smooth,[-3.99,-1.3,.44],[-4.16,.05,.41],[-4.51,.91,.12]],
+    enzyme:[parts.golgi,[-1.32,-1.59,.72],[-.72,-1.07,.42],[-.34,-.57,.11]],
+  }:{
+    atp:[parts.mitochondria,[1.54,.44,.73],[.89,-.74,.62],[.33,-1.82,.52],[.04,-3.28,.12]],
+    protein:[parts.rough,[-.48,2.03,.63],[.87,1.04,.7],[1.05,-.19,.62],parts.golgi,[1.22,-3.28,.16]],
+    rna:[[-.94,1.03,.81],[-.47,1.63,.72],[.09,1.78,.89],parts.ribosomes],
+    lipids:[parts.smooth,[-3.49,-.26,.51],[-4.18,.16,.37],[-4.39,.77,.11]],
+    enzyme:[parts.golgi,[.41,-1.48,.61],[-1.26,-1.22,.75],parts.lysosome],
   };
   const set=group(root,[0,0,0]);
   for (const [index,id] of moleculeIds.entries()) {
@@ -35,6 +43,7 @@ export function addMolecules({root,group,surface,egg,tube,movers,plant,parts,cur
         egg(obj,[0,.116,0],.102,mat);
         for(const x of [-.05,.05])tube(obj,[[x,.1,0],[x,-.03,0],[x+.05,-.14,.03]],.031,mat);
       } else {
+        egg(obj,[0,0,0],.257,surface(0x92d6ee,.19,.22));
         const n=id==='enzyme'?6:9;
         for(let i=0;i<n;i++)egg(obj,[.109*Math.cos(i*.77),.103*Math.sin(i*.77),.06*Math.sin(i*2.4)],.084,mat);
       }
