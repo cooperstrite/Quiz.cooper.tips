@@ -17,7 +17,11 @@ function spellingDistance(input, word) {
   return rows[input.length][word.length];
 }
 
-export function spellingChecker(namesFor, { allowPlurals = false } = {}) {
+export function spellingChecker(namesFor, { allowPlurals = false, exactWords = [] } = {}) {
+  // Don't autocorrect to or from these terms, even outside the current bank.
+  const exact = new Set(exactWords.map(clean));
+  const exactOnly = input => exact.has(input) ||
+    (allowPlurals && input.endsWith('s') && exact.has(input.slice(0,-1)));
   function matches(term, input) {
     return namesFor(term).some(name => {
       const word = clean(name);
@@ -31,13 +35,13 @@ export function spellingChecker(namesFor, { allowPlurals = false } = {}) {
 
     // An exact answer for another term must never count as a spelling mistake.
     const wrong = { correct: false, spelling: term.name };
-    if (input.length < 3 || Object.values(bank).some(other => matches(other, input))) return wrong;
+    if (input.length < 3 || exactOnly(input) || Object.values(bank).some(other => matches(other, input))) return wrong;
 
     let best = Infinity, spelling;
     for (const name of namesFor(term)) {
       const word = clean(name);
       const limit = word.length <= 3 ? 0 : word.length < 8 ? 1 : word.length < 13 ? 2 : 3;
-      if (!limit || Math.abs(input.length - word.length) > limit) continue;
+      if (!limit || exactOnly(word) || Math.abs(input.length - word.length) > limit) continue;
       const distance = spellingDistance(input, word);
       if (distance <= limit && distance < best) {
         best = distance;

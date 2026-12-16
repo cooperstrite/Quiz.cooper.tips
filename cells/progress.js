@@ -66,13 +66,13 @@ export function typedChoice(value,bank){
 }
 
 const remember={
-  membrane:'Look for the boundary that chooses what passes in and out. A plant has this layer just inside its wall.',
+  membrane:'Look for the boundary that regulates what passes into and out of a cell. A plant has this layer just inside its wall.',
   wall:'Look for stiff support on the outside of a plant cell. The membrane underneath controls what gets through.',
   nucleus:'The whole nucleus stores most of the cell’s DNA. Its instructions help direct the cell’s activities.',
   nucleolus:'The little dense spot inside the nucleus assembles parts of ribosomes. Think of what it builds.',
   nucleoplasm:'The prefix “nucleo” points inside the nucleus. This fluid surrounds the chromosomes.',
   envelope:'This double membrane surrounds the nucleus. Pores let messages leave for the ribosomes.',
-  chromosomes:'These are packages of DNA and proteins. A single DNA molecule is one part of each package.',
+  chromosomes:'Before copying, each chromosome contains one long DNA molecule. After copying, it has two sister chromatids, each with its own DNA molecule.',
   dna:'Look for the molecule that carries instructions in a double helix. Cells package that molecule into chromosomes.',
   cytoplasm:'Look outside the nucleus but inside the cell membrane. This is where many organelles and chemical reactions are found.',
   protoplasm:'This older term includes the living contents on both sides of the nuclear membrane.',

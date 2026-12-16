@@ -14,7 +14,7 @@ import { points } from '../cells/diagrams/points.js';
 import { waterState, tonicity, insideConcentration } from '../cells/osmosis.js';
 import { specimens } from '../cells/challenge-models.js';
 import { simulate } from '../cells/experiments.js';
-import { directions, makeLabTest, makeOutcomeGoals } from '../cells/lab-trials.js';
+import { directions, makeLabTest, markLabQuestion, makeOutcomeGoals } from '../cells/lab-trials.js';
 import { gradeTestQuestion, answerKey } from '../cells/assessment.js';
 import { confidenceTotals, confidenceSummary } from '../cells/confidence.js';
 import * as T from '../cells/vendor/three.module.min.js';
@@ -270,9 +270,17 @@ test('tonicity compares each side to the other and equal water trials keep a con
 test('each lab test asks five questions supported by its own practice simulation',()=>{
   assert.throws(()=>makeLabTest('photosynthesis'),RangeError);
   for(const id of ['osmosis','extremes']){
-    const questions=makeLabTest(id);
-    assert.equal(questions.length,5);
-    assert.equal(new Set(questions.map(q=>q.prompt)).size,5);
+    const questions=[];
+    for(let test=0;test<9;test++){
+      const round=makeLabTest(id);
+      assert.equal(round.length,5);
+      assert.equal(new Set(round.map(q=>q.topic)).size,5);
+      if(id==='extremes')assert(round.some(q=>q.trial.rupture));
+      if(id==='osmosis')assert(round.some(q=>q.trial.delta===0));
+      round.forEach(markLabQuestion);
+      questions.push(...round);
+    }
+    assert.equal(new Set(questions.map(q=>q.prompt)).size,45);
     for(const {trial,options,answer,type,explanation} of questions){
       assert.equal(trial.id,id);
       assert.equal(new Set(options).size,3);

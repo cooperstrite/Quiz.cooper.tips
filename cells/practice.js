@@ -1,12 +1,12 @@
 import { extension } from './extension.js';
-import { terms, keyTerms, shuffled, accepts, gradeSpelling } from './terms.js';
-import { available, formats, makeRound, personalizedRound, questionText } from './questions.js';
+import { terms, shuffled, accepts, gradeSpelling } from './terms.js';
+import { available, formats, makeRound, personalizedRound, questionText, markQuestion, matchingSet, matchSize, optionText } from './questions.js';
 import { recordTerm, explainMistake, typedChoice, readProgress, reviewIds } from './progress.js';
 import { icon, speaker, loadValue, saveValue } from './widgets.js';
 import { mountModel, motionGuide } from './model.js';
 import { photo } from './photos.js';
 import { confidencePicker, confidenceSummary } from './confidence.js';
-import { expectedAnswer, gradeTestQuestion, reviewSheet, answerKey } from './assessment.js';
+import { expectedAnswer, gradeTestQuestion, reviewSheet, answerKey, writtenScore, retryQuestions } from './assessment.js';
 
 const bankSwitch = enabled => `<div class="segment bank-switch" aria-label="Word bank settings">
   <button data-bank="yes" aria-pressed="${enabled}">Word bank</button>
@@ -30,7 +30,7 @@ function checkWritten(input,term,bank){
 
 function writtenMatches(container,pairs,bank,ready,draft){
   const ids=draft?.order||shuffled(pairs);
-  container.innerHTML=`${draft?'':'<p class="match-hint">Type the term for each definition. Small spelling mistakes still count as correct.</p>'}
+  container.innerHTML=`<p class="match-hint">${pairs.length===matchSize?'Each correct answer is worth 25% of this question. ':''}Small spelling mistakes still count as correct.</p>
     <div class="typed-matches">${ids.map((id,i)=>`<div class="typed-match">
       <label for="match-${i}"><b>${i+1}</b>${bank[id].clue}</label>
       <div>${answerField('match-'+i)}</div>
@@ -53,11 +53,11 @@ function writtenMatches(container,pairs,bank,ready,draft){
   });
   ready(inputs.every(field=>field.value.trim()));
   return ()=>{
-    let right=0;
+    const missed=[];
     inputs.forEach((input,i)=>{
       const term=bank[ids[i]];
       const correct=checkWritten(input,term,bank);
-      if(correct)right++;
+      if(!correct)missed.push(term.id);
       const feedback=input.nextElementSibling;
       feedback.append(' · '+recordTerm(term,correct));
       if(!correct){
@@ -67,7 +67,7 @@ function writtenMatches(container,pairs,bank,ready,draft){
         feedback.append(why);
       }
     });
-    return right;
+    return writtenScore(pairs,missed);
   };
 }
 
@@ -136,13 +136,12 @@ function matching(container, pairs, bank, enabled, ready) {
         btn.querySelector('span').append(why);
       }
     });
-    return right;
+    return {correct:right===pairs.length,credit:Number(right===pairs.length),label:right+' of '+pairs.length+' correct'};
   };
 }
 
 export function open(root, {current,extra,review,type,id}) {
   const bank=extra?extension:terms;
-  const pool=extra?Object.keys(extension):keyTerms;
   const modes=available(extra);
   const scope=extra?'optional':'regular';
   const previous=loadValue(scope+'-options',{});
@@ -166,15 +165,13 @@ export function open(root, {current,extra,review,type,id}) {
     });
   }
   const save=()=>saveValue(scope+'-options',{enabled,selected,count});
-  let matchPool=[];
-  function standalone(){
-    if(matchPool.length<5) matchPool=shuffled(pool);
-    const pairs=matchPool.splice(0,5);
+  function standalone(missed){
+    const pairs=missed||matchingSet(extra);
     root.innerHTML=`<section class="panel practice-card">
-      <div class="line match-head"><h2>Match the words</h2>${bankSwitch(enabled)}</div>
+      <div class="line match-head"><h2>Match the words</h2>${missed?'':bankSwitch(enabled)}</div>
       <div class="board"></div>
       <div class="confidence"></div>
-      <div class="line bottom"><p role="status"></p><button class="btn primary check">Check matches</button></div>
+      <div class="line bottom"><p role="status"></p><button class="btn secondary retry" hidden>Retry missed answers</button><button class="btn primary check">Check matches</button></div>
     </section>`;
     const button=root.querySelector('.check');
     // Detach the other mode's board so switching keeps unfinished answers
@@ -197,15 +194,20 @@ export function open(root, {current,extra,review,type,id}) {
       button.disabled=!board.ready;
       button.textContent=enabled?'Check matches':'Check answers';
       lockRating=confidencePicker(root.querySelector('.confidence'),{});
-      root.querySelector('h2').textContent=enabled?'Match the words':'Name the term';
+      root.querySelector('h2').textContent=missed?'Review missed answers':enabled?'Match the words':'Name the term';
     }
     bindMode(showMode);
     showMode();
     button.onclick=()=>{
       checked=true;
       lockRating();
-      const correct=boards.get(enabled).evaluate();
-      root.querySelector('.bottom [role=status]').textContent=correct+' of 5 correct. '+(correct===5?'Every match is right!':'Review the corrections above.');
+      const result=boards.get(enabled).evaluate();
+      root.querySelector('.bottom [role=status]').textContent=result.label;
+      if(result.missed?.length){
+        const retryButton=root.querySelector('.retry');
+        retryButton.hidden=false;
+        retryButton.onclick=()=>{standalone(result.missed);window.scrollTo(0,0);};
+      }
       button.textContent='Next set';
       button.onclick=()=>{standalone();window.scrollTo(0,0);};
     };
@@ -252,24 +254,22 @@ export function open(root, {current,extra,review,type,id}) {
       count=Number(root.querySelector('#amount').value);
       start.disabled=!selected.length;
       root.querySelector('[role=status]').textContent=!selected.length?'Select at least one question type.':
-        count<selected.length?'This round uses a random selection of the checked types.':
-        selected.length===1 && count>({image:extra?30:11,interactive:19,label:16}[selected[0]]||pool.length)?
-        'A longer set may repeat terms.':'';
+        count<selected.length?'This round uses a random selection of the checked types.':'';
     }
     root.querySelector('.settings').onchange=()=>{config();save();};
     config();
     function launch(review) {
       config();save();
-      begin(makeRound({extra,selected,count,review}),false);
+      begin(makeRound({extra,selected,count,review}),false,!review);
     }
     start.onclick=()=>launch(false);
     if(!extra)root.querySelector('.class-review button').onclick=()=>launch(true);
   }
-  function begin(questions,isRetry){
+  function begin(questions,isRetry,track=false){
     batch=questions;index=0;score=0;mistakes=[];used=new Set();retry=isRetry;
     results=[];
     editing=false;
-    drafts=questions.map(q=>q.pairs?{order:shuffled(q.pairs),answers:{}}:{});
+    drafts=questions.map(q=>({track,...(q.pairs?{order:shuffled(q.pairs),answers:{}}:{})}));
     ask();
   }
   function reviewTest(){
@@ -281,8 +281,8 @@ export function open(root, {current,extra,review,type,id}) {
     },()=>{
       results=batch.map((q,i)=>gradeTestQuestion(q,drafts[i],bank));
       results.forEach((result,i)=>{
-        if(result.correct)score++;
-        else mistakes.push(batch[i]);
+        score+=result.credit;
+        mistakes.push(...retryQuestions(batch[i],result));
         for(const item of result.items)recordTerm(item.term,item.correct);
       });
       finish();
@@ -296,8 +296,9 @@ export function open(root, {current,extra,review,type,id}) {
     const truth=q.format==='truth';
     const clue=['choice','write','truth','interactive'].includes(q.format);
     const draft=drafts[index];
+    if(draft.track){markQuestion(q,extra);draft.track=false;}
     const prompt=isMatch&&(testing||!enabled)?'Name the term for each definition.':questionText(q,bank);
-    const hasBank=enabled&&!isMatch&&!testing;
+    const hasBank=enabled&&!isMatch&&!testing&&!q.fromMatch;
     let answer, checked=false, compare;
     root.innerHTML=`<section class="practice-card panel ${testing?'taking-test':''}">
       <div class="line status"><b>Question ${index+1} of ${batch.length}</b>
@@ -305,7 +306,7 @@ export function open(root, {current,extra,review,type,id}) {
       <div class="meter"><div style="width:${100*index/batch.length}%"></div></div>
       <div class="small-label">${testing?'Teacher-style test · ':review?'Personalized review · ':''}${formats[q.format]}</div>
       <h2 tabindex="-1">${prompt}</h2>
-      ${clue?`<p class="clue">${term.clue}</p>`:''}
+      ${clue?`<p class="clue">${q.clue??term.clue}</p>`:''}
       <div class="question-grid ${q.pins||q.format==='image'?'visual':''}">
         ${q.pins?'<div class="model"></div>':q.format==='image'?photo(q.id,'Identify this specimen'):''}
         <div class="response"><div class="answer-area"></div>
@@ -371,7 +372,7 @@ export function open(root, {current,extra,review,type,id}) {
     }else{
       const options=truth?['True','False']:q.words;
       area.innerHTML=`<div class="options ${truth?'binary':''}">${options.map((value,i)=>
-        `<button aria-pressed="false" data-answer="${value}"><b>${'ABCD'[i]}</b>${truth?value:bank[value].name}</button>`).join('')}</div>`;
+        `<button aria-pressed="false" data-answer="${value}"><b>${'ABCD'[i]}</b>${truth?value:optionText(q,value,bank)}</button>`).join('')}</div>`;
       area.querySelectorAll('button').forEach(b=>b.onclick=()=>set(b.dataset.answer));
     }
     if(testing&&draft.answer!==undefined){
@@ -405,12 +406,12 @@ export function open(root, {current,extra,review,type,id}) {
       }
       checked=true;
       lockRating();
-      const right=isMatch?compare():0;
       const expected=expectedAnswer(q);
-      const correct=isMatch?right===q.pairs.length:written?checkWritten(area.querySelector('input'),term,bank):answer===expected;
-      results.push({correct,confidence:draft.confidence});
-      if(correct)score++;
-      else mistakes.push(q);
+      const result=isMatch?compare():{correct:written?checkWritten(area.querySelector('input'),term,bank):answer===expected};
+      const {correct,credit=Number(correct)}=result;
+      results.push({correct,credit,confidence:draft.confidence});
+      score+=credit;
+      mistakes.push(...retryQuestions(q,result));
       if(isMatch)q.pairs.forEach(id=>used.add(id));
       else used.add(q.id);
       root.querySelectorAll('.response button,.pin').forEach(b=>{
@@ -422,8 +423,8 @@ export function open(root, {current,extra,review,type,id}) {
       if(q.pins)model.reveal(q.id);
       const message=root.querySelector('.explanation');
       message.hidden=false;
-      message.classList.add(correct?'right':'wrong');
-      const title=isMatch?right+' out of '+q.pairs.length+' correct':written?term.name:
+      message.classList.add(correct?'right':credit?'partial':'wrong');
+      const title=isMatch?result.label:written?term.name:
         (correct?'Correct! ':'Answer · ')+(truth?expected+' · ':interactive?q.pins[q.id]+' · ':'')+term.name;
       const state=isMatch?'':recordTerm(term,correct);
       const chosen=truth?bank[q.test]:written?typedChoice(answer,bank):bank[answer];
@@ -447,13 +448,13 @@ export function open(root, {current,extra,review,type,id}) {
     if(!retry&&!review)saveValue(scoreKey,{last:percentage,best:Math.max(percentage,stats.best),completed:stats.completed+1});
     root.innerHTML=`<section class="panel practice-card results">
       <span class="small-label">${extra?'Optional challenge':'Cells'} · ${testing?'Teacher-style test results':review?'Personalized review':retry?'Review':'Results'}</span>
-      <h2>${score} out of ${batch.length} correct</h2>
+      <h2>${percentage}% · ${score} of ${batch.length} ${batch.length===1?'point':'points'}</h2>
       <p>${mistakes.length?'Here are the answers to review.':'You got every question right!'}</p>
       ${confidenceSummary(results)}
       <div class="result-actions">${mistakes.length?'<button class="btn primary retry">Retry missed questions</button>':''}
         <button class="btn secondary again">${testing?'New test':'New quiz'}</button><button class="text-link" data-progress>View my progress →</button></div>
       ${testing?answerKey(batch,results,bank):mistakes.map(q=>`<div class="review-item"><strong>${questionText(q,bank)}</strong>
-        ${(q.pairs||[q.id]).map(id=>`<p>${termsLabel(q,id)} · ${bank[id].clue}</p>`).join('')}</div>`).join('')}
+        ${(q.pairs||[q.id]).map(id=>`<p>${termsLabel(q,id)} · ${q.clue??bank[id].clue}</p>`).join('')}</div>`).join('')}
     </section>`;
     root.querySelector('.again').onclick=settings;
     if(mistakes.length)root.querySelector('.retry').onclick=()=>begin(mistakes,true);

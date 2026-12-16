@@ -1,0 +1,141 @@
+// A build draws one clue per physical part. Each part has its own history
+// so even the first few steps of an unfinished build get a fresh clue.
+export const buildClues = {
+  animal:{
+    membrane:[
+      'Add the flexible boundary that surrounds this animal cell.',
+      'Place the barrier that controls which nutrients enter the cell.',
+      'Oxygen must cross this outer layer on its way to the mitochondria.',
+      'Choose the thin covering made of two layers of lipids with proteins in them.',
+      'When water enters this cell, which outer part stretches as the cell swells?',
+    ],
+    cytoplasm:[
+      'Fill the space between the nucleus and the outer membrane.',
+      'Which region includes the cytosol and the organelles outside the nucleus?',
+      'Add the region where free ribosomes float outside the nucleus.',
+      'Glycolysis starts the breakdown of glucose in the cytosol. Add the region that includes this fluid.',
+    ],
+    nucleus:[
+      'Add the compartment that stores most of this cell’s DNA.',
+      'The chromosomes need a place inside a double membrane. Choose their home.',
+      'Which part houses the nucleolus?',
+      'A message copied from a gene travels through pores on its way out of this structure.',
+      'Choose the large organelle that uses genetic instructions to direct cell activities.',
+    ],
+    rough:[
+      'Add the folded membranes covered with ribosomes.',
+      'Place the part of the ER that helps process proteins for export.',
+      'A new digestive protein enters these folds before traveling to the Golgi.',
+      'Which membrane network near the nucleus has tiny dots attached to it?',
+    ],
+    smooth:[
+      'Place the membrane tubes that lack ribosomes.',
+      'The cell needs more lipids for its outer boundary. Which part of the ER can supply them?',
+      'A liver cell uses this network to help break down harmful substances.',
+      'Choose the part of the ER whose surface has no protein-building dots.',
+    ],
+    mitochondria:[
+      'Add the organelles that make much of the ATP this animal cell uses.',
+      'A muscle needs ATP to contract. Which organelles supply most of it during aerobic respiration?',
+      'Which organelles have an inner membrane folded to provide more surface for ATP production?',
+      'Place the organelles where oxygen is used during cellular respiration.',
+      'A heart cell uses these to power repeated contractions. Look for inner folds.',
+    ],
+    golgi:[
+      'Place the curved stack that sorts proteins for delivery.',
+      'A protein arrives from the ER. Where will it be modified and packaged?',
+      'Select the organelle that sorts digestive enzymes on their way to lysosomes.',
+      'Find the stack of flattened sacs that sends packages toward the cell membrane.',
+    ],
+    lysosome:[
+      'Place the sac of enzymes that digests worn-out cell parts.',
+      'Which organelle can break down an old mitochondrion for recycling?',
+      'An animal cell has taken in a food particle. Add a sac that can help digest it.',
+      'Which sac keeps digestive enzymes separate from the cytosol, the fluid part of the cytoplasm?',
+      'This animal cell uses a specialized recycling sac for a job often done by a plant vacuole.',
+    ],
+    ribosomes:[
+      'Add the tiny structures that link amino acids together.',
+      'A message from the nucleus is ready to be read. What will read it to build a protein?',
+      'What tiny parts make the surface of rough ER look bumpy?',
+      'The nucleolus assembles the pieces of these protein builders.',
+      'Place the protein-making structures that can float freely or attach to membranes.',
+    ],
+    vacuole:[
+      'Add the small storage sac for water and dissolved substances.',
+      'Choose the animal cell’s smaller counterpart to a plant’s large central storage sac.',
+      'In this model, which small sac stores water and dissolved nutrients?',
+      'Which sac can hold water and waste until the cell moves them elsewhere?',
+    ],
+  },
+  plant:{
+    wall:[
+      'Start with the rigid layer that gives this leaf cell its outline.',
+      'Which outer structure is reinforced by fibers of cellulose?',
+      'Place the strong layer that resists pressure when the central vacuole fills.',
+      'When this cell loses water, the membrane can pull away from this support.',
+    ],
+    membrane:[
+      'Choose the thin boundary just inside the cellulose layer.',
+      'The wall lets water pass through. Which flexible layer must it cross next to enter the cell?',
+      'Place the selective barrier that regulates the movement of dissolved substances into this leaf cell.',
+      'Find the boundary that can pull away from the wall in a concentrated solution.',
+    ],
+    cytoplasm:[
+      'Add the region that includes both the fluid and the organelles outside the plant nucleus.',
+      'Which region forms a thin layer of fluid and organelles around the large central vacuole?',
+      'In a leaf cell, currents in this region can carry chloroplasts around the central vacuole.',
+      'Which region holds free ribosomes between the nucleus and the cell membrane?',
+    ],
+    nucleus:[
+      'Choose the DNA compartment pushed to one side by the large central vacuole.',
+      'Which compartment houses the chromosomes that carry most of this plant cell’s genes?',
+      'Add the structure whose envelope has pores for messages to reach the cytoplasm.',
+      'Which compartment contains the nucleolus as well as the nucleoplasm?',
+    ],
+    chloroplast:[
+      'Add the green organelle that uses light energy to help make sugars.',
+      'Which part of the leaf cell contains chlorophyll?',
+      'Light reaches the leaf. Choose the organelle where splitting water releases oxygen.',
+      'Find the part with stacks of green discs inside it.',
+      'Which structure uses carbon dioxide in photosynthesis and is usually missing from root cells?',
+    ],
+    vacuole:[
+      'Place the large central compartment that stores water in this leaf cell.',
+      'Which structure shrinks when a plant wilts and fills when watered?',
+      'Choose the sac that helps press the cell contents against the wall.',
+      'Add the large compartment that pushes the nucleus toward the edge.',
+      'Which central sac stores dissolved materials and can also break down waste?',
+    ],
+    mitochondria:[
+      'It is dark. Which organelles still release energy from sugars to make ATP?',
+      'Select the organelles that use oxygen for much of this plant cell’s respiration.',
+      'Which organelles make ATP along the folds of their inner membranes?',
+      'Living cells in both roots and leaves use these organelles for aerobic respiration.',
+    ],
+    rough:[
+      'Choose the part of the ER with ribosomes attached to its surface.',
+      'A plant cell makes a protein for delivery to the vacuole. Add the ER folds that first process it.',
+      'Select the membrane network next to the nucleus that helps fold newly made proteins.',
+      'Place the ribosome-studded sheets that pass proteins toward the Golgi.',
+    ],
+    smooth:[
+      'Add the tubular part of the ER that makes lipids for new membranes.',
+      'Pick the branching ER network that has no ribosomes on its surface.',
+      'Which part of the ER looks like a network of bare tubes?',
+      'Which ribosome-free part of the ER helps make membrane phospholipids?',
+    ],
+    golgi:[
+      'Choose the flattened stack that packages pectin for the growing cell wall.',
+      'Add the organelle that sorts proteins destined for the central vacuole.',
+      'Place the receiving stack for packages leaving the ER.',
+      'Which organelle modifies and ships materials in small sacs that bud from its edges?',
+    ],
+    ribosomes:[
+      'What reads an RNA message to make a new leaf protein?',
+      'Select the tiny structures that add amino acids one at a time to a growing chain.',
+      'Add the small particles found on rough ER and in the cytoplasm of plant cells.',
+      'Choose the protein builders assembled from parts made in the nucleolus.',
+    ],
+  },
+};

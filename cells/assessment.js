@@ -1,5 +1,5 @@
 import { gradeSpelling } from './terms.js';
-import { questionText, formats } from './questions.js';
+import { questionText, formats, optionText } from './questions.js';
 import { explainMistake, typedChoice } from './progress.js';
 import { ratings } from './confidence.js';
 import { photo } from './photos.js';
@@ -7,6 +7,20 @@ import { points } from './diagrams/points.js';
 
 export function expectedAnswer(q){
   return q.format==='truth'?(q.test===q.id?'True':'False'):q.id;
+}
+
+// A group is worth one point split evenly among its answers.
+export function writtenScore(pairs,missed){
+  const right=pairs.length-missed.length;
+  const credit=right/pairs.length;
+  return {missed,credit,correct:!missed.length,
+    label:`${right} of ${pairs.length} correct · ${Math.round(credit*100)}%`};
+}
+
+export function retryQuestions(q,result){
+  if(result.correct)return [];
+  if(result.missed)return result.missed.map(id=>({format:'write',id,fromMatch:true}));
+  return [q];
 }
 
 // A test collects editable drafts. None of these checks run until submission.
@@ -22,7 +36,11 @@ export function gradeTestQuestion(q,draft,bank){
     const expected=expectedAnswer(q);
     const {correct,spelling}=written?gradeSpelling(term,value,bank):{correct:value===expected};
     const chosen=truth?bank[q.test]:written?typedChoice(value,bank):bank[value];
-    const describe=key=>marker?`${q.pins[key]} · ${bank[key].name}`:bank[key].name;
+    function describe(key){
+      const name=bank[key].name;
+      if(marker)return q.pins[key]+' · '+name;
+      return q.job?optionText(q,key,bank)+' · '+name:name;
+    }
     return {
       term,correct,spelling,
       answer:written||truth?value:describe(value),
@@ -30,7 +48,9 @@ export function gradeTestQuestion(q,draft,bank){
       explanation:correct?term.detail:explainMistake(term,chosen),
     };
   });
-  return {items,correct:items.every(item=>item.correct),confidence:draft.confidence};
+  const result=match?writtenScore(q.pairs,items.filter(item=>!item.correct).map(item=>item.term.id)):
+    {correct:items[0].correct,credit:Number(items[0].correct)};
+  return {items,...result,confidence:draft.confidence};
 }
 
 export function reviewSheet(root,batch,drafts,edit,submit){
@@ -70,15 +90,16 @@ function reviewVisual(q,bank){
 export function answerKey(batch,results,bank){
   return `<section class="test-key"><h3>Answer review</h3>
     ${batch.map((q,i)=>{
-      const {items,correct,confidence}=results[i];
+      const {items,correct,confidence,label,credit}=results[i];
+      const status=correct?'answered-right':credit?'partial':'answered-wrong';
       const format=q.format;
       const showClue=['choice','write','interactive','truth'].includes(format);
       return `<details ${correct?'':'open'}>
-        <summary><span>${i+1}. ${formats[format]}</span><b class="${correct?'answered-right':'answered-wrong'}">${correct?'Correct':'Incorrect'}</b></summary>
+        <summary><span>${i+1}. ${formats[format]}</span><b class="${status}">${label||(correct?'Correct':'Incorrect')}</b></summary>
         <div class="key-content">${reviewVisual(q,bank)}<div><strong>${format==='match'?'Name the term for each definition.':questionText(q,bank)}</strong>
-        ${showClue?`<p>${bank[q.id].clue}</p>`:''}
+        ${showClue?`<p>${q.clue??bank[q.id].clue}</p>`:''}
         ${ratings[confidence]?`<p class="rated">Confidence · ${ratings[confidence]}</p>`:''}
-        ${items.map(item=>`<div class="key-part">
+        ${items.filter(item=>correct||!item.correct).map(item=>`<div class="key-part">
           ${format==='match'?`<strong>${item.term.clue}</strong>`:''}
           <p>Your answer · <span>${escapeText(item.answer)}</span></p>
           <p class="solution">${item.correct?'Correct':'Correct answer'} · ${item.solution}</p>

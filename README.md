@@ -18,6 +18,24 @@ Run `python3 -m http.server 8052 --bind 127.0.0.1` in the project directory and 
 - [The optional challenge](cells.html#challenge) has its own six 3D views, 30 terms, matching and quiz. Regular study includes the 25 key words and 23 additional regular terms. The optional terms stay in their own collection.
 - The quiz settings and scores for each activity stay separate in browser storage. The theme applies across subjects. Experiment notes are kept while the experiments page is open.
 
+## Question selection and scoring
+
+The regular Cells bank contains **500 prompts**. The [science review](cells/SCIENCE-REVIEW.md) covers the answer keys, model assumptions, corrections and image sources. Challenge material and review rounds are separate. A matching definition counts once in the bank. Four definitions form one question during a quiz.
+
+| Activity | Prompts |
+| --- | ---: |
+| [Practice quiz](cells.html#quiz) | 319 |
+| [Osmosis](cells.html#experiments/osmosis/test) | 45 |
+| [Water extremes](cells.html#experiments/extremes/test) | 45 |
+| [Build an animal cell](cells.html#explore/animal/build) | 45 |
+| [Build a plant cell](cells.html#explore/plant/build) | 46 |
+
+The [practice bank](cells/practice-bank.js) has 45 prompts each for 3D, labels and pictures, plus 46 each for multiple choice, writing, true or false and matching. The [lab bank](cells/lab-bank.js) gives each experiment nine five-question tests before prompts repeat. The [build clues](cells/build-clues.js) rotate independently for each part. A complete build still takes 10 animal or 11 plant steps.
+
+In typed Matching, each of the four answers earns 25% of the question’s point. Three correct answers earn 0.75 points in practice and teacher-style tests. A retry asks for just the missed terms. The original score stays in place.
+
+[The shared shuffler](shuffle.js) tracks what appears in each activity in this browser. It covers unseen prompts first and reshuffles when the bank runs out. Leaving early keeps the remaining prompts available. Without browser storage, history lasts for the current page. Reviews and retries can revisit earlier material without advancing the main quiz. To add an activity, create a `questionDeck` with a distinct name and stable item IDs, use `draw` to plan a round, then `mark` each item once when shown.
+
 ## Chemistry
 
 - The [periodic table](chemistry.html#table) covers 118 elements. Find an element by name, symbol or number, or highlight a family or study list. Select a tile to see a neutral atom, definition, example and element data. The speaker plays each name in the same voice as Cells on the table, flashcards and quiz feedback. On phones, choose **Tiles** or **Full table**.

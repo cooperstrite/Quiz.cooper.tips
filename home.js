@@ -1,3 +1,4 @@
+import { questionDeck } from './shuffle.js';
 import { multipleChoiceTemplates, shuffleArray } from './biodiversity.js';
 import { getProgress, recordChallenge, storageAvailable } from './progress.js?v=2';
 import { keyTerms, terms } from './cells/terms.js';
@@ -30,10 +31,15 @@ const subjects = [
   { name: 'Chemistry', questions: [...lists[1], ...lists[2]], prepare: quickQuestion },
 ];
 
+for (const subject of subjects) {
+  subject.deck = questionDeck('quick-' + subject.name, subject.questions, item => item.id ?? item);
+}
+
 function drawQuestion() {
   const subject = subjects[Math.floor(Math.random() * subjects.length)];
-  if (!subject.remaining?.length) subject.remaining = shuffleArray(subject.questions);
-  const question = subject.prepare(subject.remaining.pop());
+  const [item] = subject.deck.draw();
+  subject.deck.mark(item);
+  const question = subject.prepare(item);
   subjectLabel.textContent = subject.name;
   prompt.textContent = question.prompt;
   document.getElementById('challenge-clue').textContent = question.clue || '';

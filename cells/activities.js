@@ -1,3 +1,5 @@
+import { questionDeck } from '../shuffle.js';
+import { buildClues } from './build-clues.js';
 import { layout, nuclear } from './layout.js';
 import { terms, shortName, shuffled } from './terms.js';
 import { thumbnail } from './photos.js';
@@ -84,13 +86,21 @@ export function compareCells(root){
   return ()=>models.forEach(model=>model.destroy());
 }
 
-// This is an assembly puzzle, not the order in which a real cell grows.
+const clueDeck=(type,id)=>questionDeck('cells-build-'+type+'-'+id,buildClues[type][id]);
+
+export function markBuildStep(type,step){
+  if(step.shown)return;
+  clueDeck(type,step.id).mark(step.clue);
+  step.shown=true;
+}
+
+// The order is for assembling the model only.
 export function newBuild(type){
   const start=type==='plant'?['wall','membrane','cytoplasm']:['membrane','cytoplasm'];
   const pool=Object.keys(layout[type]);
   const order=[...start,...shuffled(pool.filter(id=>!start.includes(id)))];
   const steps=order.map(id=>({
-    id,choices:shuffled([id,...shuffled(pool.filter(other=>other!==id)).slice(0,2)]),
+    id,clue:clueDeck(type,id).draw()[0],choices:shuffled([id,...shuffled(pool.filter(other=>other!==id)).slice(0,2)]),
     missed:[],status:'',
   }));
   return {steps,placed:new Set(),index:0};
@@ -143,10 +153,11 @@ export function buildCell(root,type,builds){
       task.querySelector('h3').focus({preventScroll:true});
       return;
     }
-    const {id,choices,missed}=step;
+    const {id,choices,missed,clue}=step;
+    markBuildStep(type,step);
     model.select(id,1);
     task.innerHTML=`<div class="small-label">Step ${state.index+1} · Which part fits?</div>
-      <h3 tabindex="-1">${terms[id].clue}</h3>
+      <h3 tabindex="-1">${clue}</h3>
       <p class="build-tip">Drag a piece onto the model or tap it to place it.</p>
       <div class="piece-tray">${choices.map(key=>`<button data-piece="${key}">${thumbnail(key)}${shortName(key)}</button>`).join('')}</div>
       <div class="build-feedback" role="status" hidden></div>

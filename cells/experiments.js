@@ -2,7 +2,7 @@ import { mountModel, motionGuide } from './model.js';
 import { icon } from './widgets.js';
 import { insideConcentration, outsideLevels, tonicity } from './osmosis.js';
 import { confidencePicker, confidenceSummary } from './confidence.js';
-import { directions, simulate, makeLabTest, makeOutcomeGoals } from './lab-trials.js';
+import { directions, simulate, makeLabTest, markLabQuestion, makeOutcomeGoals } from './lab-trials.js';
 import { photo } from './photos.js';
 
 export { simulate };
@@ -17,18 +17,18 @@ const labs={
   },
   extremes:{
     name:'Water extremes',question:'What happens when a cell gains or loses too much water?',
-    intro:'Compare a dilute or concentrated solution with a balanced one. Only water can cross in this model. A brief exposure ends when the original solution returns.',
+    intro:'Only water can cross the membrane in this model. A brief exposure ends when the original solution returns. Real outcomes depend on the cell, concentration and exposure time.',
     options:[],
     goal:'Try the same solution on a plant cell. What changes when the membrane has a wall around it?',
   },
 };
 
-function concentrations(outside){
+function concentrations(outside,reveal=true){
   return `<div>Starting concentrations</div>
     <span class="inside">Inside the cell<strong>${insideConcentration} units</strong>
-      <small>${tonicity(insideConcentration,outside)}</small></span>
+      ${reveal?`<small>${tonicity(insideConcentration,outside)}</small>`:''}</span>
     <span>Outside the cell<strong data-outside>${outside} ${outside===1?'unit':'units'}</strong>
-      <small>${tonicity(outside,insideConcentration)}</small></span>`;
+      ${reveal?`<small>${tonicity(outside,insideConcentration)}</small>`:''}</span>`;
 }
 
 function displayConcentrations(container,outside,slider){
@@ -113,7 +113,7 @@ export function open(root,{type:initial,id:mode}) {
       </div>
       <div class="observation" role="status">Choose your prediction, then run the trial.</div>
       ${id==='osmosis'?'<button class="text-link try-extremes">See what happens at the extremes →</button>':''}
-      <p class="scale-note">Each side is compared with the other at the start. <strong>Hypertonic</strong> means more trapped particles per volume, <strong>hypotonic</strong> means fewer and <strong>isotonic</strong> means equal amounts.</p>
+      <p class="scale-note">Each side is compared with the other at the start. <strong>Hypertonic</strong> means more trapped particles per volume, <strong>hypotonic</strong> means fewer and <strong>isotonic</strong> means equal concentrations of trapped particles.</p>
       <p class="scale-note">${extreme?'The numbers are relative units. Survival depends on the cell, its surroundings and exposure time. A faded cell represents loss of function.':'This simulation uses relative units and exaggerated changes for comparison. Real cells vary.'}</p>
       ${extreme?`<div class="water-guide">
         <div><h3>Too much water</h3><p><strong>Animal</strong> · In a very dilute solution, water enters faster than it leaves. If the membrane bursts, the cell dies. This is <strong>cytolysis</strong>.</p>
@@ -236,15 +236,16 @@ function mountTest(root,id,practice){
   }
   function showQuestion(){
     const q=questions[index],trial=q.trial;
+    markLabQuestion(q);
     const setup=id==='osmosis'?osmosisIntro:
-      `${trial.brief?'Brief':'Prolonged'} exposure · Water can cross the membrane, but dissolved particles can’t.`;
+      `${trial.brief?'Brief exposure, then the original solution returns':'Prolonged exposure'} · Only water can cross the membrane in this model.`;
     const heading=root.querySelector('h2');
     heading.textContent=q.prompt;
     root.querySelector('.status span').textContent=`Question ${index+1} of ${questions.length}`;
     root.querySelector('.meter div').style.width=100*index/questions.length+'%';
     root.querySelector('.setup').textContent=`${trial.plant?'Plant':'Animal'} cell · ${setup}`;
     const controls=root.querySelector('.lab-controls');
-    controls.innerHTML=`<div class="concentrations">${concentrations(trial.outside)}</div>
+    controls.innerHTML=`<div class="concentrations">${concentrations(trial.outside,false)}</div>
       <fieldset aria-label="Choose your answer">
         ${q.options.map(option=>`<button class="prediction" aria-pressed="false">${option}</button>`).join('')}
       </fieldset>
@@ -272,6 +273,7 @@ function mountTest(root,id,practice){
     });
     check.onclick=()=>{
       controls.querySelector('fieldset').disabled=true;
+      controls.querySelector('.concentrations').innerHTML=concentrations(trial.outside);
       const correct=chosen===q.answer;
       lockRating();
       ratings.push({correct,confidence:draft.confidence});

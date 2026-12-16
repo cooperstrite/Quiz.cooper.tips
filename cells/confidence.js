@@ -18,7 +18,8 @@ export function confidencePicker(host,draft){
 export function confidenceTotals(answers){
   return ratings.map((label,i)=>{
     const group=answers.filter(item=>item.confidence===i);
-    return {label,total:group.length,correct:group.filter(item=>item.correct).length};
+    const correct=group.reduce((sum,item)=>sum+(item.credit??Number(item.correct)),0);
+    return {label,total:group.length,correct,partial:group.some(item=>item.credit>0&&item.credit<1)};
   });
 }
 
@@ -32,7 +33,10 @@ export function confidenceSummary(answers){
     'Use your ratings to decide what to practice next.';
   return `<section class="confidence-summary">
     <h3>Confidence check</h3><p>${tip}</p>
-    <div>${totals.filter(row=>row.total).map(({label,correct,total})=>`<div><span>${label}</span><strong>${correct} of ${total} correct</strong></div>`).join('')}</div>
+    <div>${totals.filter(row=>row.total).map(({label,correct,total,partial})=>{
+      const score=partial?Math.round(100*correct/total)+'% credit':correct+' of '+total+' correct';
+      return `<div><span>${label}</span><strong>${score}</strong></div>`;
+    }).join('')}</div>
     ${count<answers.length?`<small>Based on ${count} of ${answers.length} questions you rated.</small>`:''}
   </section>`;
 }

@@ -133,7 +133,9 @@
 .micrograph::before,.specimen {
   background-image:var(--picture);
   background-position:var(--tile);
-  background-size:303% 202%;
+  background-size:var(--image-size,303% 202%);
+  background-color:var(--field,transparent);
+  background-repeat:no-repeat;
 }
 .micrograph::before { content:""; position:absolute; inset:-18px; z-index:-1; filter:blur(14px) brightness(.66); }
 .specimen { aspect-ratio:1; margin:auto; }

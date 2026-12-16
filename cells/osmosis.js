@@ -32,15 +32,15 @@ export function osmosisTrial(type,{outside,flow,exposure},extreme=false) {
     result='The cell becomes firm, or turgid. The wall usually prevents bursting. Water still crosses both ways when the pressure balances the difference in concentration.';
   }else if(plant){
     outcome='Plasmolysis';
-    middle='The vacuole loses water and the pressure against the wall falls.';
+    middle='The vacuole loses water. The shrinking contents cannot press firmly against the wall.';
     last='The membrane and cell contents pull away from the rigid wall. This is plasmolysis.';
-    result='Water loss causes the cell contents to shrink away from the wall. Early plasmolysis can reverse. Severe, prolonged water loss can damage or kill plant cells.';
+    result='In this model, enough water leaves for the cell contents to shrink away from the wall. Early plasmolysis can reverse. Severe, prolonged water loss can damage or kill plant cells.';
   }else if(into){
     middle='The animal cell swells and its flexible membrane stretches.';
     if(extreme&&!brief){
       outcome='Cytolysis';
       last='The membrane bursts and the cell contents spill out. This is cytolysis.';
-      result='Too much water enters this animal cell. Its membrane bursts and the cell dies. When cytolysis happens in a red blood cell, it is called hemolysis.';
+      result='In this model, enough water enters to burst the animal cell’s membrane and kill the cell. When cytolysis happens in a red blood cell, it is called hemolysis.';
     }else{
       outcome='Osmotic swelling';
       last='The membrane stretches. The cell is still intact.';

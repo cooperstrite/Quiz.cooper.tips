@@ -1,4 +1,6 @@
-import { insideConcentration, outsideLevels, osmosisTrial } from './osmosis.js';
+import { questionDeck } from '../shuffle.js';
+import { labBank } from './lab-bank.js';
+import { outsideLevels, osmosisTrial } from './osmosis.js';
 import { shuffled } from './terms.js';
 
 export const directions=['Into the cell','Equal both ways','Out of the cell'];
@@ -32,46 +34,26 @@ export function makeOutcomeGoals(){
   })));
 }
 
-// Keep each answer with the trial that demonstrates it. Shuffle only after
-// working out the correct prediction, since choices move on every attempt.
+// Keep one cycle per lab, including after an interrupted test. Each
+// five-question round spreads its draws over the five available topics.
+const labDecks={};
+for(const [id,topics] of Object.entries(labBank)){
+  const questions=Object.entries(topics).flatMap(([topic,rows])=>
+    rows.map(([type,setting,prompt,answer,second,third,explanation])=>
+      ({type,topic,setting,prompt,answer,options:[answer,second,third],explanation})));
+  labDecks[id]=questionDeck('cells-'+id,questions,q=>q.prompt);
+}
+
+export function markLabQuestion(q){
+  labDecks[q.trial.id].mark(q);
+}
+
 export function makeLabTest(id){
-  const questions=[];
-  function ask(type,values,prompt,options,answer,explain){
-    const trial=simulate(id,type,values);
-    questions.push({type,trial,prompt,options:shuffled(options),
-      answer:answer??options[trial.correct],explanation:explain??trial.steps[0]});
-  }
-  if(id==='osmosis'){
-    const [low,otherLow]=shuffled([1,2,3,4]);
-    const [high,otherHigh]=shuffled([6,7,8,9]);
-    ask('animal',{outside:shuffled([low,high])[0]},'Which way will more water move at first?',directions);
-    ask('animal',{outside:high},'How will this animal cell change in size at first?',
-      ['It will swell','It will stay the same size','It will shrink']);
-    ask('plant',{outside:insideConcentration},'What happens to water when both concentrations are equal?',
-      ['It stops crossing the membrane','It moves both ways at equal rates','It only moves into the cell'],
-      'It moves both ways at equal rates','Water keeps crossing the membrane. The same amount enters and leaves, so the cell gains no water overall.');
-    ask('plant',{outside:shuffled([otherLow,otherHigh])[0]},'How will the central vacuole respond to this solution at first?',
-      ['It will fill with water','It will stay the same size','It will lose water']);
-    ask('plant',{outside:low},'Water enters this plant cell. What keeps it from swelling too far?',
-      ['The cell wall resists stretching','The membrane stops all water','The vacuole pumps water out'],
-      'The cell wall resists stretching','As the vacuole fills, pressure builds against the strong cell wall. This turgor pressure helps the plant stay firm.');
-  }else if(id==='extremes'){
-    const long=flow=>({flow,exposure:'prolonged'});
-    ask('animal',long('in'),'Water enters until the membrane bursts. What is this called?',
-      ['Cytolysis','Plasmolysis','Crenation'],'Cytolysis',
-      'In a very dilute solution, water enters faster than it leaves. An animal cell has no rigid wall, so it can swell and burst.');
-    ask('animal',long('out'),'What can happen if this animal cell keeps losing water?',
-      ['It can shrivel and die','It will build a cell wall','It will burst from swelling'],'It can shrivel and die',
-      'A concentrated solution draws water out of the cell. It shrinks, and severe dehydration can damage it beyond recovery.');
-    ask('plant',long('out'),'The membrane pulls away from the cell wall. What is this called?',
-      ['Plasmolysis','Cytolysis','Turgor pressure'],'Plasmolysis',
-      'The vacuole loses water and the cell contents shrink. The rigid wall keeps its shape as the membrane pulls away.');
-    ask('plant',long('in'),'As the central vacuole fills, what makes the plant cell firm?',
-      ['Turgor pressure','Plasmolysis','Cytolysis'],'Turgor pressure',
-      'Water entering the vacuole makes the cell contents press against the wall. The wall resists stretching.');
-    ask('animal',{flow:'out',exposure:'brief'},'The original solution returns before the cell is damaged. What can happen next?',
-      ['Water reenters and the cell recovers','The cell must keep shrinking','The cell gains a rigid wall'],
-      'Water reenters and the cell recovers','A brief loss of water can be reversible. Water moves back into the shrunken cell when the original solution returns.');
-  }else throw new RangeError('Unknown experiment');
-  return shuffled(questions);
+  if(!Object.hasOwn(labDecks,id))throw new RangeError('Unknown experiment');
+  return labDecks[id].draw(5,{topic:q=>q.topic}).map(q=>{
+    const values=id==='osmosis'?{outside:q.setting}:{
+      flow:q.setting.split('-').at(-1),exposure:q.setting.startsWith('brief-')?'brief':'prolonged',
+    };
+    return {...q,trial:simulate(id,q.type,values),options:shuffled(q.options)};
+  });
 }

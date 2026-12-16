@@ -1,3 +1,4 @@
+import { questionDeck } from './shuffle.js';
 import { questionTemplates, glossaryTerms, tipJar, fillWordChoices, shuffleArray } from './biodiversity.js';
 import { recordQuiz } from './progress.js';
 
@@ -96,23 +97,10 @@ function startQuiz() {
   showQuestion();
 }
 
+const biodiversity = questionDeck('biodiversity-quiz', questionTemplates, q => q.id);
+
 function buildQuestionSet(count) {
-  const session = [];
-  let pool = shuffleArray(questionTemplates);
-  let iteration = 0;
-
-  while (session.length < count) {
-    if (pool.length === 0) {
-      pool = shuffleArray(questionTemplates);
-    }
-
-    const template = pool.shift();
-    const question = prepareQuestionTemplate(template, iteration);
-    session.push(question);
-    iteration += 1;
-  }
-
-  return session;
+  return biodiversity.draw(count).map(prepareQuestionTemplate);
 }
 
 function prepareQuestionTemplate(template, iteration) {
@@ -144,6 +132,7 @@ function prepareQuestionTemplate(template, iteration) {
 
 function showQuestion() {
   const question = state.questionSet[state.currentIndex];
+  biodiversity.mark(question);
 
   state.currentSelection = null;
   state.dragAssignments = {};

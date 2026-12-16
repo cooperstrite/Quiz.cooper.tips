@@ -1,17 +1,10 @@
+import { shuffle, questionDeck } from '../shuffle.js';
 import { elements, byNumber, lists, aliases, families } from './elements.js';
 import { spellingChecker } from '../spelling.js';
+export { shuffle };
 
 const { gradeSpelling } = spellingChecker(e =>
   aliases[e.number] ? [e.name, aliases[e.number]] : [e.name]);
-
-export function shuffle(values) {
-  const copy = [...values];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i+1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 const memory = new Map();
 export let storageAvailable = true;
@@ -79,11 +72,24 @@ export const prompts = {
 export const answerText = (format, e) => format === 'number' ? String(e.number) :
   ['symbol','locate'].includes(format) ? e.symbol : e.name;
 
+const elementsForQuiz = scope => questionDeck('chemistry-list-' + scope, lists[scope]);
+const promptsForElement = (scope, number, formats) =>
+  questionDeck('chemistry-' + scope + '-' + number + '-' + formats.join('-'), formats);
+
+export function markQuestion(round) {
+  const q = round.questions[round.position];
+  if (round.review || q.shown) return;
+  elementsForQuiz(round.scope).mark(q.number);
+  if (round.formats) promptsForElement(round.scope, q.number, round.formats).mark(q.format);
+  q.shown = true;
+}
+
 // Store element IDs and the presentation order so an interrupted quiz can
 // be resumed with the same options. Every target occurs once per full round.
 export function makeRound({ scope, count, formats, write, mode = write ? 'write' : 'choice', review }) {
   const pool = lists[scope];
-  const targets = shuffle(review ? pool.filter(n => review.includes(n)) : pool).slice(0,count);
+  const targets = review ? shuffle(pool.filter(n => review.includes(n))).slice(0,count)
+    : elementsForQuiz(scope).draw(Math.min(count, pool.length));
   const selected = Object.keys(types).filter(t => formats.includes(t));
   if (!selected.length || !targets.length) throw new Error('Choose elements and a question type.');
   let rotation = [];
@@ -91,19 +97,23 @@ export function makeRound({ scope, count, formats, write, mode = write ? 'write'
   let typeNext = mode === 'write' || (mode === 'mixed' && Math.random() < .5);
   const questions = targets.map(number => {
     if (!rotation.length) rotation = shuffle(selected);
-    const format = rotation.pop();
+    const format = review ? rotation.pop() : promptsForElement(scope, number, selected)
+      .draw(selected.length).find(type => rotation.includes(type));
+    if (!review) rotation.splice(rotation.indexOf(format), 1);
     const choices = typeNext || format==='locate' ? [] :
       shuffle([number,...shuffle(pool.filter(n => n!==number)).slice(0,3)]);
     if (mode === 'mixed' && format !== 'locate') typeNext = !typeNext;
     return { number, format, choices };
   });
-  return { scope:String(scope), questions, mode, answers:[], review:Boolean(review), position:0 };
+  return { scope:String(scope), questions, formats:selected, mode, answers:[], review:Boolean(review), position:0 };
 }
 
 export function validRound(round) {
   const mode = savedMode(round);
   if (!mode || !['1','2','3'].includes(round.scope)) return false;
-  const { questions, position, answers, scope } = round;
+  const { questions, position, answers, scope, formats } = round;
+  if (formats !== undefined && (!Array.isArray(formats) || !formats.length ||
+      new Set(formats).size !== formats.length || !formats.every(f => Object.hasOwn(types,f)))) return false;
   if (!Array.isArray(questions) || !Array.isArray(answers) || !Number.isInteger(position) ||
      position < 0 || position >= questions.length || (position !== answers.length && position + 1 !== answers.length)) return false;
   const belongs = number => lists[scope].includes(number);

@@ -131,8 +131,8 @@ body:has(.taking-test,.submission) :is(.progress-tool,.unit-header nav,.extensio
 .test-key { margin-top:24px; }
 .unit .test-key h3 { margin-bottom:15px; font-size:1.25rem; }
 .test-key details { border-top:1px solid var(--line); }
-.test-key summary { padding:14px 0; cursor:pointer; font-weight:630; }
-.test-key summary b { float:right; font-size:.9rem; }
+.test-key summary { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:14px 0; cursor:pointer; font-weight:630; }
+.test-key summary b { font-size:.9rem; }
 .test-key .answered-right,.test-key .solution { color:var(--green); }
 .test-key .answered-wrong { color:var(--red); }
 .key-content { background:var(--wash); border-radius:12px; padding:16px; margin-bottom:14px; overflow-wrap:anywhere; }
@@ -164,3 +164,8 @@ body:has(.taking-test,.submission) :is(.progress-tool,.unit-header nav,.extensio
   .key-content { flex-direction:column; }
   .key-content :is(.key-plate,.micrograph) { width:min(100%,270px); align-self:center; }
 }
+
+.explanation.partial { background:var(--soft); border-left:4px solid var(--brand); }
+.explanation.partial strong,.test-key .partial { color:var(--brand); }
+.test-key summary span::before { content:'▸ '; }
+.test-key details[open] summary span::before { content:'▾ '; }

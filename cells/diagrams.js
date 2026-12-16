@@ -3,14 +3,14 @@ import { reviewLabels } from './layout.js';
 import { points } from './diagrams/points.js';
 
 export const jobs={
-  nucleus:'Stores DNA and directs cell activities',rough:'Folds and processes new proteins',
-  smooth:'Makes lipids',mitochondria:'Make ATP from energy in food',
-  golgi:'Sorts and packages proteins and lipids',membrane:'Controls what enters and leaves',
-  wall:'Supports and protects the cell',vacuole:'Stores water and dissolved substances',
-  lysosome:'Digests waste and old cell parts',ribosomes:'Builds proteins',
-  cytoplasm:'Holds structures outside the nucleus',envelope:'Controls what enters and leaves the nucleus',
-  nucleolus:'Assembles ribosome parts',nucleoplasm:'Fluid inside the nucleus',
-  chromosomes:'Carry instructions in DNA',chloroplast:'Uses light energy to make sugars',
+  nucleus:'Houses the chromosomes and nucleolus',rough:'Folds proteins entering the ER',
+  smooth:'Makes lipids in ER tubes without ribosomes',mitochondria:'Make ATP during aerobic respiration',
+  golgi:'Sorts and packages cargo from the ER',membrane:'Controls what enters and leaves the cell',
+  wall:'Resists expansion as water enters',vacuole:'Stores water and dissolved substances',
+  lysosome:'Digests waste and old cell parts',ribosomes:'Joins amino acids to build proteins',
+  cytoplasm:'Includes the fluid and organelles outside the nucleus',envelope:'Controls what enters and leaves the nucleus',
+  nucleolus:'Assembles ribosome parts',nucleoplasm:'Fills the space around the chromosomes inside the nucleus',
+  chromosomes:'Carry genes in packages of DNA and protein',chloroplast:'Uses light energy to make sugars',
 };
 
 // Keep the same marker when moving between the reference and the review.

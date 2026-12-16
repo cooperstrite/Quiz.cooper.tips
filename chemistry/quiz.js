@@ -1,5 +1,5 @@
 import { byNumber, lists } from './elements.js';
-import { answerModes, savedMode, answerText, types, prompts, grade, explain, makeRound,
+import { answerModes, savedMode, answerText, types, prompts, grade, explain, makeRound, markQuestion,
   record, finishRound, read, save, validRound, storageAvailable } from './study.js';
 import { bindTable, periodicTable, icon, speaker } from './table.js';
 import { stopSpeech } from '../pronunciation.js';
@@ -90,13 +90,14 @@ export function practice(root, scope, listPicker, dialog, review) {
     update();
   }
 
-  function start(count, ids, answerMode = mode) {
-    round = makeRound({scope,count,formats:[...formats],mode:answerMode,review:ids});
-    save('round',round);
+  function start(count, ids) {
+    round = makeRound({scope,count,formats:[...formats],mode,review:ids});
     ask();
   }
 
   function ask() {
+    markQuestion(round);
+    save('round',round);
     const { questions, position, answers } = round;
     const q = questions[position], e = byNumber(q.number);
     const locate = q.format==='locate';
@@ -179,7 +180,7 @@ export function practice(root, scope, listPicker, dialog, review) {
       check.innerHTML = (answers.length===questions.length?'See results':'Next question')+' '+icon('arrow');
       check.onclick = () => {
         if (answers.length===questions.length) results();
-        else { round.position++; save('round',round); ask(); }
+        else { round.position++; ask(); }
       };
       check.focus({preventScroll:true});
       check.scrollIntoView({block:'nearest'});
@@ -225,7 +226,11 @@ export function practice(root, scope, listPicker, dialog, review) {
     });
     root.querySelector('.new-quiz').onclick = settings;
     root.querySelector('#check-progress').onclick = () => document.getElementById('progress-button').click();
-    if (missed.length) root.querySelector('.retry').onclick = () => start(missed.length,missed.map(q=>q.number),savedMode(round));
+    if (missed.length) root.querySelector('.retry').onclick = () => {
+      // Preserve the exact prompt and input mode for each missed element.
+      round = { ...round, questions:missed, position:0, answers:[], review:true };
+      ask();
+    };
     window.scrollTo(0,0);
   }
 
